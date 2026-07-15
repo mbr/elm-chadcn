@@ -26,7 +26,7 @@ type Config msg
     = Config
         { attributes : List (Attribute msg)
         , disabled : Bool
-        , inputType : InputType
+        , inputType : Maybe InputType
         , invalid : Bool
         , onInput : Maybe (String -> msg)
         , placeholder : Maybe String
@@ -53,7 +53,7 @@ new =
     Config
         { attributes = []
         , disabled = False
-        , inputType = Text
+        , inputType = Nothing
         , invalid = False
         , onInput = Nothing
         , placeholder = Nothing
@@ -100,7 +100,7 @@ withPlaceholder inputPlaceholder (Config configuration) =
 -}
 withType : InputType -> Config msg -> Config msg
 withType inputType (Config configuration) =
-    Config { configuration | inputType = inputType }
+    Config { configuration | inputType = Just inputType }
 
 
 {-| Sets the controlled input value.
@@ -120,8 +120,8 @@ view (Config configuration) =
          , class "focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
          , class "aria-invalid:border-destructive aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40"
          , disabled configuration.disabled
-         , type_ (inputTypeName configuration.inputType)
          ]
+            ++ inputTypeAttributes configuration.inputType
             ++ invalidAttributes configuration.invalid
             ++ onInputAttributes configuration.onInput
             ++ placeholderAttributes configuration.placeholder
@@ -173,6 +173,18 @@ valueAttributes inputValue =
     case inputValue of
         Just currentValue ->
             [ value currentValue ]
+
+        Nothing ->
+            []
+
+
+{-| Returns attributes for an optional input type.
+-}
+inputTypeAttributes : Maybe InputType -> List (Attribute msg)
+inputTypeAttributes inputType =
+    case inputType of
+        Just configuredType ->
+            [ type_ (inputTypeName configuredType) ]
 
         Nothing ->
             []

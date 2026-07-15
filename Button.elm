@@ -28,7 +28,7 @@ type Config msg
         { attributes : List (Attribute msg)
         , content : List (Html msg)
         , disabled : Bool
-        , nativeType : NativeType
+        , nativeType : Maybe NativeType
         , onClick : Maybe msg
         , size : Size
         , variant : Variant
@@ -75,7 +75,7 @@ new content =
         { attributes = []
         , content = content
         , disabled = False
-        , nativeType = Button
+        , nativeType = Nothing
         , onClick = Nothing
         , size = Medium
         , variant = Default
@@ -114,7 +114,7 @@ withSize size (Config configuration) =
 -}
 withType : NativeType -> Config msg -> Config msg
 withType nativeType (Config configuration) =
-    Config { configuration | nativeType = nativeType }
+    Config { configuration | nativeType = Just nativeType }
 
 
 {-| Sets the button appearance.
@@ -136,8 +136,8 @@ view (Config configuration) =
          , class (variantClasses configuration.variant)
          , class (sizeClasses configuration.size)
          , disabled configuration.disabled
-         , type_ (nativeTypeName configuration.nativeType)
          ]
+            ++ nativeTypeAttributes configuration.nativeType
             ++ onClickAttributes configuration.onClick
             ++ configuration.attributes
         )
@@ -151,6 +151,18 @@ onClickAttributes message =
     case message of
         Just clickMessage ->
             [ onClick clickMessage ]
+
+        Nothing ->
+            []
+
+
+{-| Returns attributes for an optional native button type.
+-}
+nativeTypeAttributes : Maybe NativeType -> List (Attribute msg)
+nativeTypeAttributes nativeType =
+    case nativeType of
+        Just configuredType ->
+            [ type_ (nativeTypeName configuredType) ]
 
         Nothing ->
             []
