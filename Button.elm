@@ -146,15 +146,14 @@ withVariant variant (Config configuration) =
 view : Config msg -> Html msg
 view (Config configuration) =
     Html.button
-        ([ attribute "data-size" (presentationSizeName configuration.presentation configuration.size)
-         , attribute "data-slot" "button"
-         , attribute "data-variant" (variantName configuration.variant)
+        ([ attribute "data-slot" "button"
          , class (baseClasses configuration.presentation)
          , class (variantClasses configuration.variant)
          , class (presentationSizeClasses configuration.presentation configuration.size)
          , disabled configuration.disabled
          ]
-            ++ nativeTypeAttributes configuration.presentation configuration.nativeType
+            ++ dataSizeAttributes configuration.presentation
+            ++ nativeTypeAttributes configuration.nativeType
             ++ onClickAttributes configuration.onClick
             ++ configuration.attributes
         )
@@ -175,19 +174,14 @@ onClickAttributes message =
 
 {-| Returns attributes for an optional native button type.
 -}
-nativeTypeAttributes : Presentation -> Maybe NativeType -> List (Attribute msg)
-nativeTypeAttributes presentation nativeType =
+nativeTypeAttributes : Maybe NativeType -> List (Attribute msg)
+nativeTypeAttributes nativeType =
     case nativeType of
         Just configuredType ->
             [ type_ (nativeTypeName configuredType) ]
 
         Nothing ->
-            case presentation of
-                Standalone ->
-                    []
-
-                InputGroupButton ->
-                    [ type_ "button" ]
+            [ type_ "button" ]
 
 
 {-| Returns the HTML value for a native button type.
@@ -211,22 +205,22 @@ baseClasses : Presentation -> String
 baseClasses presentation =
     case presentation of
         Standalone ->
-            "inline-flex shrink-0 items-center justify-center gap-2 rounded-md text-sm font-medium whitespace-nowrap transition-all outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4"
+            "cn-button group/button inline-flex shrink-0 items-center justify-center whitespace-nowrap transition-all outline-none select-none disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0"
 
         InputGroupButton ->
-            "flex shrink-0 items-center justify-center gap-1 rounded-[calc(var(--radius)-5px)] text-sm font-medium whitespace-nowrap shadow-none transition-all outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-3.5"
+            "cn-button group/button shrink-0 justify-center whitespace-nowrap transition-all outline-none select-none disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0"
 
 
-{-| Returns the data attribute value for the rendering context.
+{-| Returns data attributes for the rendering context.
 -}
-presentationSizeName : Presentation -> Size -> String
-presentationSizeName presentation size =
+dataSizeAttributes : Presentation -> List (Attribute msg)
+dataSizeAttributes presentation =
     case presentation of
         Standalone ->
-            sizeName size
+            []
 
         InputGroupButton ->
-            "xs"
+            [ attribute "data-size" "xs" ]
 
 
 {-| Returns classes for the rendering context.
@@ -238,37 +232,7 @@ presentationSizeClasses presentation size =
             sizeClasses size
 
         InputGroupButton ->
-            "h-6 px-2 py-2 has-[>svg]:px-2"
-
-
-{-| Returns the data attribute value for a button size.
--}
-sizeName : Size -> String
-sizeName size =
-    case size of
-        ExtraSmall ->
-            "xs"
-
-        Small ->
-            "sm"
-
-        Medium ->
-            "default"
-
-        Large ->
-            "lg"
-
-        Icon ->
-            "icon"
-
-        ExtraSmallIcon ->
-            "icon-xs"
-
-        SmallIcon ->
-            "icon-sm"
-
-        LargeIcon ->
-            "icon-lg"
+            "cn-button-size-default cn-input-group-button flex items-center shadow-none cn-input-group-button-size-xs"
 
 
 {-| Returns classes for a button size.
@@ -277,52 +241,28 @@ sizeClasses : Size -> String
 sizeClasses size =
     case size of
         ExtraSmall ->
-            "h-6 gap-1 rounded-md px-2 text-xs has-[>svg]:px-1.5 [&_svg:not([class*='size-'])]:size-3"
+            "cn-button-size-xs"
 
         Small ->
-            "h-8 gap-1.5 rounded-md px-3 has-[>svg]:px-2.5"
+            "cn-button-size-sm"
 
         Medium ->
-            "h-9 px-4 py-2 has-[>svg]:px-3"
+            "cn-button-size-default"
 
         Large ->
-            "h-10 rounded-md px-6 has-[>svg]:px-4"
+            "cn-button-size-lg"
 
         Icon ->
-            "size-9"
+            "cn-button-size-icon"
 
         ExtraSmallIcon ->
-            "size-6 rounded-md [&_svg:not([class*='size-'])]:size-3"
+            "cn-button-size-icon-xs"
 
         SmallIcon ->
-            "size-8"
+            "cn-button-size-icon-sm"
 
         LargeIcon ->
-            "size-10"
-
-
-{-| Returns the data attribute value for a button appearance.
--}
-variantName : Variant -> String
-variantName variant =
-    case variant of
-        Default ->
-            "default"
-
-        Destructive ->
-            "destructive"
-
-        Outline ->
-            "outline"
-
-        Secondary ->
-            "secondary"
-
-        Ghost ->
-            "ghost"
-
-        Link ->
-            "link"
+            "cn-button-size-icon-lg"
 
 
 {-| Returns classes for a button appearance.
@@ -331,19 +271,19 @@ variantClasses : Variant -> String
 variantClasses variant =
     case variant of
         Default ->
-            "bg-primary text-primary-foreground hover:bg-primary/90"
+            "cn-button-variant-default"
 
         Destructive ->
-            "bg-destructive text-white hover:bg-destructive/90 focus-visible:ring-destructive/20 dark:bg-destructive/60 dark:focus-visible:ring-destructive/40"
+            "cn-button-variant-destructive"
 
         Outline ->
-            "border bg-background shadow-xs hover:bg-accent hover:text-accent-foreground dark:border-input dark:bg-input/30 dark:hover:bg-input/50"
+            "cn-button-variant-outline"
 
         Secondary ->
-            "bg-secondary text-secondary-foreground hover:bg-secondary/80"
+            "cn-button-variant-secondary"
 
         Ghost ->
-            "hover:bg-accent hover:text-accent-foreground dark:hover:bg-accent/50"
+            "cn-button-variant-ghost"
 
         Link ->
-            "text-primary underline-offset-4 hover:underline"
+            "cn-button-variant-link"
