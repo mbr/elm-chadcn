@@ -1,6 +1,7 @@
 module ChadCn.Input exposing
     ( Config
     , InputType(..)
+    , asInputGroupControl
     , new
     , view
     , withAttributes
@@ -15,8 +16,8 @@ module ChadCn.Input exposing
 {-| Provides a reusable input component intended for extraction into a standalone package.
 -}
 
-import Html exposing (Html)
-import Html.Attributes exposing (Attribute, attribute, class, disabled, placeholder, type_, value)
+import Html exposing (Attribute, Html)
+import Html.Attributes exposing (attribute, class, disabled, placeholder, type_, value)
 import Html.Events exposing (onInput)
 
 
@@ -30,6 +31,7 @@ type Config msg
         , invalid : Bool
         , onInput : Maybe (String -> msg)
         , placeholder : Maybe String
+        , presentation : Presentation
         , value : Maybe String
         }
 
@@ -46,6 +48,13 @@ type InputType
     | Url
 
 
+{-| Describes the context in which an input is rendered.
+-}
+type Presentation
+    = Standalone
+    | InputGroupControl
+
+
 {-| Creates an uncontrolled text input.
 -}
 new : Config msg
@@ -57,8 +66,16 @@ new =
         , invalid = False
         , onInput = Nothing
         , placeholder = Nothing
+        , presentation = Standalone
         , value = Nothing
         }
+
+
+{-| Applies input-group control defaults.
+-}
+asInputGroupControl : Config msg -> Config msg
+asInputGroupControl (Config configuration) =
+    Config { configuration | presentation = InputGroupControl }
 
 
 {-| Adds native attributes to the input.
@@ -116,8 +133,8 @@ view : Config msg -> Html msg
 view (Config configuration) =
     Html.input
         ([ attribute "data-slot" "input"
-         , class "h-9 w-full min-w-0 rounded-md border border-input bg-transparent px-3 py-1 text-base shadow-xs transition-[color,box-shadow] outline-none selection:bg-primary selection:text-primary-foreground file:inline-flex file:h-7 file:border-0 file:bg-transparent file:text-sm file:font-medium file:text-foreground placeholder:text-muted-foreground disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50 md:text-sm dark:bg-input/30"
-         , class "focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
+         , class (baseClasses configuration.presentation)
+         , class (focusClasses configuration.presentation)
          , class "aria-invalid:border-destructive aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40"
          , disabled configuration.disabled
          ]
@@ -129,6 +146,30 @@ view (Config configuration) =
             ++ configuration.attributes
         )
         []
+
+
+{-| Returns base classes for the rendering context.
+-}
+baseClasses : Presentation -> String
+baseClasses presentation =
+    case presentation of
+        Standalone ->
+            "h-9 w-full min-w-0 rounded-md border border-input bg-transparent px-3 py-1 text-base shadow-xs transition-[color,box-shadow] outline-none selection:bg-primary selection:text-primary-foreground file:inline-flex file:h-7 file:border-0 file:bg-transparent file:text-sm file:font-medium file:text-foreground placeholder:text-muted-foreground disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50 md:text-sm dark:bg-input/30"
+
+        InputGroupControl ->
+            "h-9 w-full min-w-0 flex-1 rounded-none border-0 border-input bg-transparent px-3 py-1 text-base shadow-none transition-[color,box-shadow] outline-none selection:bg-primary selection:text-primary-foreground file:inline-flex file:h-7 file:border-0 file:bg-transparent file:text-sm file:font-medium file:text-foreground placeholder:text-muted-foreground disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50 md:text-sm dark:bg-transparent"
+
+
+{-| Returns focus classes for the rendering context.
+-}
+focusClasses : Presentation -> String
+focusClasses presentation =
+    case presentation of
+        Standalone ->
+            "focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
+
+        InputGroupControl ->
+            "focus-visible:border-ring focus-visible:ring-0 focus-visible:ring-ring/50"
 
 
 {-| Returns attributes for an invalid input.

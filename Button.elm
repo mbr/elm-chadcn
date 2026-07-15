@@ -3,6 +3,7 @@ module ChadCn.Button exposing
     , NativeType(..)
     , Size(..)
     , Variant(..)
+    , asInputGroupButton
     , new
     , view
     , withAttributes
@@ -16,8 +17,8 @@ module ChadCn.Button exposing
 {-| Provides a reusable button component intended for extraction into a standalone package.
 -}
 
-import Html exposing (Html)
-import Html.Attributes exposing (Attribute, attribute, class, disabled, type_)
+import Html exposing (Attribute, Html)
+import Html.Attributes exposing (attribute, class, disabled, type_)
 import Html.Events exposing (onClick)
 
 
@@ -30,6 +31,7 @@ type Config msg
         , disabled : Bool
         , nativeType : Maybe NativeType
         , onClick : Maybe msg
+        , presentation : Presentation
         , size : Size
         , variant : Variant
         }
@@ -67,6 +69,13 @@ type Variant
     | Link
 
 
+{-| Describes the context in which a button is rendered.
+-}
+type Presentation
+    = Standalone
+    | InputGroupButton
+
+
 {-| Creates a default button with caller-owned content.
 -}
 new : List (Html msg) -> Config msg
@@ -77,9 +86,17 @@ new content =
         , disabled = False
         , nativeType = Nothing
         , onClick = Nothing
+        , presentation = Standalone
         , size = Medium
         , variant = Default
         }
+
+
+{-| Applies input-group button defaults.
+-}
+asInputGroupButton : Config msg -> Config msg
+asInputGroupButton (Config configuration) =
+    Config { configuration | presentation = InputGroupButton }
 
 
 {-| Adds native attributes to the button.
@@ -129,12 +146,12 @@ withVariant variant (Config configuration) =
 view : Config msg -> Html msg
 view (Config configuration) =
     Html.button
-        ([ attribute "data-size" (sizeName configuration.size)
+        ([ attribute "data-size" (presentationSizeName configuration.presentation configuration.size)
          , attribute "data-slot" "button"
          , attribute "data-variant" (variantName configuration.variant)
-         , class "inline-flex shrink-0 items-center justify-center gap-2 rounded-md text-sm font-medium whitespace-nowrap transition-all outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4"
+         , class (baseClasses configuration.presentation)
          , class (variantClasses configuration.variant)
-         , class (sizeClasses configuration.size)
+         , class (presentationSizeClasses configuration.presentation configuration.size)
          , disabled configuration.disabled
          ]
             ++ nativeTypeAttributes configuration.nativeType
@@ -181,6 +198,42 @@ nativeTypeName nativeType =
 
         Submit ->
             "submit"
+
+
+{-| Returns base classes for the rendering context.
+-}
+baseClasses : Presentation -> String
+baseClasses presentation =
+    case presentation of
+        Standalone ->
+            "inline-flex shrink-0 items-center justify-center gap-2 rounded-md text-sm font-medium whitespace-nowrap transition-all outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4"
+
+        InputGroupButton ->
+            "flex shrink-0 items-center justify-center gap-1 rounded-[calc(var(--radius)-5px)] text-sm font-medium whitespace-nowrap shadow-none transition-all outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-3.5"
+
+
+{-| Returns the data attribute value for the rendering context.
+-}
+presentationSizeName : Presentation -> Size -> String
+presentationSizeName presentation size =
+    case presentation of
+        Standalone ->
+            sizeName size
+
+        InputGroupButton ->
+            "xs"
+
+
+{-| Returns classes for the rendering context.
+-}
+presentationSizeClasses : Presentation -> Size -> String
+presentationSizeClasses presentation size =
+    case presentation of
+        Standalone ->
+            sizeClasses size
+
+        InputGroupButton ->
+            "h-6 px-2 py-2 has-[>svg]:px-2"
 
 
 {-| Returns the data attribute value for a button size.

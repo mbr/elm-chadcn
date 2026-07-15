@@ -13,8 +13,8 @@ module ChadCn.InputGroup exposing
 
 import ChadCn.Button as Button
 import ChadCn.Input as Input
-import Html exposing (Html, div)
-import Html.Attributes exposing (Attribute, attribute, class)
+import Html exposing (Attribute, Html, div)
+import Html.Attributes exposing (attribute, class)
 
 
 {-| Describes an input group and its addons.
@@ -105,10 +105,9 @@ view (Config configuration) =
 viewInput : Input.Config msg -> Html msg
 viewInput input =
     input
+        |> Input.asInputGroupControl
         |> Input.withAttributes
-            [ attribute "data-slot" "input-group-control"
-            , class "flex-1 rounded-none border-0 bg-transparent shadow-none focus-visible:ring-0 dark:bg-transparent"
-            ]
+            [ attribute "data-slot" "input-group-control" ]
         |> Input.view
 
 
@@ -122,12 +121,8 @@ viewAddon addon =
 
         ButtonAddon alignment button ->
             button
+                |> Button.asInputGroupButton
                 |> Button.withVariant Button.Ghost
-                |> Button.withAttributes
-                    [ attribute "data-size" "xs"
-                    , class "flex items-center gap-2 text-sm shadow-none"
-                    , class "h-6 gap-1 rounded-[calc(var(--radius)-5px)] px-2 has-[>svg]:px-2 [&>svg:not([class*='size-'])]:size-3.5"
-                    ]
                 |> Button.view
                 |> viewAddonContainer alignment
 
