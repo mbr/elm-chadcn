@@ -154,7 +154,7 @@ view (Config configuration) =
          , class (presentationSizeClasses configuration.presentation configuration.size)
          , disabled configuration.disabled
          ]
-            ++ nativeTypeAttributes configuration.nativeType
+            ++ nativeTypeAttributes configuration.presentation configuration.nativeType
             ++ onClickAttributes configuration.onClick
             ++ configuration.attributes
         )
@@ -175,14 +175,19 @@ onClickAttributes message =
 
 {-| Returns attributes for an optional native button type.
 -}
-nativeTypeAttributes : Maybe NativeType -> List (Attribute msg)
-nativeTypeAttributes nativeType =
+nativeTypeAttributes : Presentation -> Maybe NativeType -> List (Attribute msg)
+nativeTypeAttributes presentation nativeType =
     case nativeType of
         Just configuredType ->
             [ type_ (nativeTypeName configuredType) ]
 
         Nothing ->
-            []
+            case presentation of
+                Standalone ->
+                    []
+
+                InputGroupButton ->
+                    [ type_ "button" ]
 
 
 {-| Returns the HTML value for a native button type.
