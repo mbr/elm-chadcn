@@ -4,7 +4,9 @@ module ChadCn.Input exposing
     , asInputGroupControl
     , new
     , view
+    , withAriaLabel
     , withAttributes
+    , withAutocomplete
     , withDisabled
     , withInvalid
     , withOnInput
@@ -17,7 +19,7 @@ module ChadCn.Input exposing
 -}
 
 import Html exposing (Attribute, Html)
-import Html.Attributes exposing (attribute, class, disabled, placeholder, type_, value)
+import Html.Attributes exposing (attribute, autocomplete, class, disabled, placeholder, type_, value)
 import Html.Events exposing (onInput)
 
 
@@ -25,7 +27,9 @@ import Html.Events exposing (onInput)
 -}
 type Config msg
     = Config
-        { attributes : List (Attribute msg)
+        { ariaLabel : Maybe String
+        , attributes : List (Attribute msg)
+        , autocomplete : Maybe Bool
         , disabled : Bool
         , inputType : Maybe InputType
         , invalid : Bool
@@ -60,7 +64,9 @@ type Presentation
 new : Config msg
 new =
     Config
-        { attributes = []
+        { ariaLabel = Nothing
+        , attributes = []
+        , autocomplete = Nothing
         , disabled = False
         , inputType = Nothing
         , invalid = False
@@ -78,11 +84,25 @@ asInputGroupControl (Config configuration) =
     Config { configuration | presentation = InputGroupControl }
 
 
+{-| Sets the input's accessible label.
+-}
+withAriaLabel : String -> Config msg -> Config msg
+withAriaLabel ariaLabel (Config configuration) =
+    Config { configuration | ariaLabel = Just ariaLabel }
+
+
 {-| Adds native attributes to the input.
 -}
 withAttributes : List (Attribute msg) -> Config msg -> Config msg
 withAttributes attributes (Config configuration) =
     Config { configuration | attributes = configuration.attributes ++ attributes }
+
+
+{-| Sets whether the browser may autocomplete the input.
+-}
+withAutocomplete : Bool -> Config msg -> Config msg
+withAutocomplete shouldAutocomplete (Config configuration) =
+    Config { configuration | autocomplete = Just shouldAutocomplete }
 
 
 {-| Sets whether the input is disabled.
@@ -136,6 +156,8 @@ view (Config configuration) =
          , class (baseClasses configuration.presentation)
          , disabled configuration.disabled
          ]
+            ++ ariaLabelAttributes configuration.ariaLabel
+            ++ autocompleteAttributes configuration.autocomplete
             ++ inputTypeAttributes configuration.inputType
             ++ invalidAttributes configuration.invalid
             ++ onInputAttributes configuration.onInput
@@ -156,6 +178,30 @@ baseClasses presentation =
 
         InputGroupControl ->
             "cn-input cn-input-group-input w-full min-w-0 flex-1 outline-none file:inline-flex file:border-0 file:bg-transparent file:text-foreground placeholder:text-muted-foreground disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50"
+
+
+{-| Returns attributes for an optional accessible label.
+-}
+ariaLabelAttributes : Maybe String -> List (Attribute msg)
+ariaLabelAttributes ariaLabel =
+    case ariaLabel of
+        Just label ->
+            [ attribute "aria-label" label ]
+
+        Nothing ->
+            []
+
+
+{-| Returns attributes for an optional autocomplete preference.
+-}
+autocompleteAttributes : Maybe Bool -> List (Attribute msg)
+autocompleteAttributes shouldAutocomplete =
+    case shouldAutocomplete of
+        Just isEnabled ->
+            [ autocomplete isEnabled ]
+
+        Nothing ->
+            []
 
 
 {-| Returns attributes for an invalid input.
