@@ -1,113 +1,122 @@
 module ChadCn.Table exposing
-    ( Column
+    ( Alignment(..)
+    , Column
     , Config
-    , Row
-    , addCell
+    , Model
     , addColumn
-    , addRow
     , new
     , newColumn
-    , newRow
     , view
+    , withAlignment
     , withCaption
-    , withFooter
+    , withCellRenderer
+    , withHeading
     )
 
 {-| Provides a reusable table component intended for extraction into a standalone package.
 -}
 
-import Html exposing (Html, caption, div, table, tbody, td, tfoot, th, thead, tr)
+import Html exposing (Html, caption, div, table, tbody, td, text, th, thead, tr)
 import Html.Attributes exposing (attribute, class)
 
 
-{-| Describes a table and its contents.
+{-| Describes the caller-owned rows displayed by a table.
 -}
-type Config msg
+type alias Model row =
+    List row
+
+
+{-| Describes a table and its presentation.
+-}
+type Config row msg
     = Config
         { caption : Maybe (Html msg)
-        , columns : List (Column msg)
-        , footer : Maybe (Row msg)
-        , rows : List (Row msg)
+        , columns : List (Column row msg)
         }
 
 
-{-| Describes a table column heading.
+{-| Describes a table column and its row projection.
 -}
-type Column msg
-    = Column (Html msg)
+type Column row msg
+    = Column
+        { alignment : Alignment
+        , cellRenderer : row -> Html msg
+        , heading : Html msg
+        }
 
 
-{-| Describes a row of table cells.
+{-| Describes horizontal column alignment.
 -}
-type Row msg
-    = Row (List (Html msg))
+type Alignment
+    = Left
+    | Center
+    | Right
 
 
 {-| Creates an empty table configuration.
 -}
-new : Config msg
+new : Config row msg
 new =
     Config
         { caption = Nothing
         , columns = []
-        , footer = Nothing
-        , rows = []
         }
 
 
-{-| Creates a column heading.
+{-| Creates an empty left-aligned column.
 -}
-newColumn : Html msg -> Column msg
-newColumn content =
-    Column content
+newColumn : Column row msg
+newColumn =
+    Column
+        { alignment = Left
+        , cellRenderer = always (text "")
+        , heading = text ""
+        }
 
 
-{-| Adds a column heading to a table.
+{-| Adds custom heading content to a column.
 -}
-addColumn : Column msg -> Config msg -> Config msg
+withHeading : Html msg -> Column row msg -> Column row msg
+withHeading heading (Column column) =
+    Column { column | heading = heading }
+
+
+{-| Adds a row projection to a column.
+-}
+withCellRenderer : (row -> Html msg) -> Column row msg -> Column row msg
+withCellRenderer cellRenderer (Column column) =
+    Column { column | cellRenderer = cellRenderer }
+
+
+{-| Sets the horizontal alignment of a column.
+-}
+withAlignment : Alignment -> Column row msg -> Column row msg
+withAlignment alignment (Column column) =
+    Column { column | alignment = alignment }
+
+
+{-| Adds a configured column to a table.
+-}
+addColumn : Column row msg -> Config row msg -> Config row msg
 addColumn column (Config configuration) =
     Config { configuration | columns = column :: configuration.columns }
 
 
-{-| Creates an empty table row.
--}
-newRow : Row msg
-newRow =
-    Row []
-
-
-{-| Adds a cell to a table row.
--}
-addCell : Html msg -> Row msg -> Row msg
-addCell cell (Row cells) =
-    Row (cell :: cells)
-
-
-{-| Adds a row to a table.
--}
-addRow : Row msg -> Config msg -> Config msg
-addRow row (Config configuration) =
-    Config { configuration | rows = row :: configuration.rows }
-
-
 {-| Adds a caption to a table.
 -}
-withCaption : Html msg -> Config msg -> Config msg
+withCaption : Html msg -> Config row msg -> Config row msg
 withCaption tableCaption (Config configuration) =
     Config { configuration | caption = Just tableCaption }
 
 
-{-| Adds a footer row to a table.
+{-| Renders a configured table from caller-owned rows.
 -}
-withFooter : Row msg -> Config msg -> Config msg
-withFooter footer (Config configuration) =
-    Config { configuration | footer = Just footer }
-
-
-{-| Renders a configured table.
--}
-view : Config msg -> Html msg
-view (Config configuration) =
+view : Model row -> Config row msg -> Html msg
+view model (Config configuration) =
+    let
+        columns =
+            List.reverse configuration.columns
+    in
     div
         [ attribute "data-slot" "table-container"
         , class "relative w-full overflow-x-auto"
@@ -117,9 +126,8 @@ view (Config configuration) =
             , class "w-full caption-bottom text-sm"
             ]
             (viewCaption configuration.caption
-                ++ viewHeader configuration.columns
-                ++ [ viewBody configuration.rows ]
-                ++ viewFooter configuration.footer
+                ++ viewHeader columns
+                ++ [ viewBody model columns ]
             )
         ]
 
@@ -143,7 +151,7 @@ viewCaption maybeCaption =
 
 {-| Renders table headings when columns are configured.
 -}
-viewHeader : List (Column msg) -> List (Html msg)
+viewHeader : List (Column row msg) -> List (Html msg)
 viewHeader columns =
     case columns of
         [] ->
@@ -154,54 +162,38 @@ viewHeader columns =
                 [ attribute "data-slot" "table-header"
                 , class "[&_tr]:border-b"
                 ]
-                [ tr rowAttributes (List.map viewColumn (List.reverse columns)) ]
+                [ tr rowAttributes (List.map viewColumn columns) ]
             ]
 
 
 {-| Renders a column heading.
 -}
-viewColumn : Column msg -> Html msg
-viewColumn (Column content) =
+viewColumn : Column row msg -> Html msg
+viewColumn (Column column) =
     th
         [ attribute "data-slot" "table-head"
-        , class "h-10 px-2 text-left align-middle font-medium whitespace-nowrap text-foreground [&:has([role=checkbox])]:pr-0 [&>[role=checkbox]]:translate-y-[2px]"
+        , class "h-10 px-2 align-middle font-medium whitespace-nowrap text-foreground [&:has([role=checkbox])]:pr-0 [&>[role=checkbox]]:translate-y-[2px]"
+        , class (alignmentClass column.alignment)
         ]
-        [ content ]
+        [ column.heading ]
 
 
 {-| Renders the table body.
 -}
-viewBody : List (Row msg) -> Html msg
-viewBody rows =
+viewBody : Model row -> List (Column row msg) -> Html msg
+viewBody model columns =
     tbody
         [ attribute "data-slot" "table-body"
         , class "[&_tr:last-child]:border-0"
         ]
-        (List.map viewRow (List.reverse rows))
+        (List.map (viewRow columns) model)
 
 
-{-| Renders an optional table footer.
+{-| Renders one model row using the configured columns.
 -}
-viewFooter : Maybe (Row msg) -> List (Html msg)
-viewFooter maybeFooter =
-    case maybeFooter of
-        Just footer ->
-            [ tfoot
-                [ attribute "data-slot" "table-footer"
-                , class "border-t bg-muted/50 font-medium [&>tr]:last:border-b-0"
-                ]
-                [ viewRow footer ]
-            ]
-
-        Nothing ->
-            []
-
-
-{-| Renders a table row.
--}
-viewRow : Row msg -> Html msg
-viewRow (Row cells) =
-    tr rowAttributes (List.map viewCell (List.reverse cells))
+viewRow : List (Column row msg) -> row -> Html msg
+viewRow columns row =
+    tr rowAttributes (List.map (viewCell row) columns)
 
 
 {-| Returns the shared attributes for a table row.
@@ -213,12 +205,28 @@ rowAttributes =
     ]
 
 
-{-| Renders a table cell.
+{-| Renders a projected table cell.
 -}
-viewCell : Html msg -> Html msg
-viewCell content =
+viewCell : row -> Column row msg -> Html msg
+viewCell row (Column column) =
     td
         [ attribute "data-slot" "table-cell"
         , class "p-2 align-middle whitespace-nowrap [&:has([role=checkbox])]:pr-0 [&>[role=checkbox]]:translate-y-[2px]"
+        , class (alignmentClass column.alignment)
         ]
-        [ content ]
+        [ column.cellRenderer row ]
+
+
+{-| Returns the class for a horizontal alignment.
+-}
+alignmentClass : Alignment -> String
+alignmentClass alignment =
+    case alignment of
+        Left ->
+            "text-left"
+
+        Center ->
+            "text-center"
+
+        Right ->
+            "text-right"
