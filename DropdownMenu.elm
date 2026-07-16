@@ -1135,32 +1135,56 @@ chooseSide preferred offset anchorLeft anchorTop anchor popupWidth popupHeight =
     in
     case preferred of
         Left ->
-            if popupWidth <= leftSpace || leftSpace >= rightSpace then
+            if popupWidth <= leftSpace then
                 Left
 
-            else
+            else if popupWidth <= rightSpace then
                 Right
+
+            else if popupHeight <= bottomSpace || bottomSpace >= topSpace then
+                Bottom
+
+            else
+                Top
 
         Right ->
-            if popupWidth <= rightSpace || rightSpace >= leftSpace then
+            if popupWidth <= rightSpace then
+                Right
+
+            else if popupWidth <= leftSpace then
+                Left
+
+            else if popupHeight <= bottomSpace || bottomSpace >= topSpace then
+                Bottom
+
+            else
+                Top
+
+        Top ->
+            if popupHeight <= topSpace then
+                Top
+
+            else if popupHeight <= bottomSpace then
+                Bottom
+
+            else if popupWidth <= rightSpace || rightSpace >= leftSpace then
                 Right
 
             else
                 Left
 
-        Top ->
-            if popupHeight <= topSpace || topSpace >= bottomSpace then
-                Top
-
-            else
-                Bottom
-
         Bottom ->
-            if popupHeight <= bottomSpace || bottomSpace >= topSpace then
+            if popupHeight <= bottomSpace then
                 Bottom
 
-            else
+            else if popupHeight <= topSpace then
                 Top
+
+            else if popupWidth <= rightSpace || rightSpace >= leftSpace then
+                Right
+
+            else
+                Left
 
 
 {-| Aligns a popup edge with its anchor.
