@@ -1,20 +1,31 @@
 module ChadCn.Sidebar exposing
     ( Config
     , Group
+    , MenuButton
+    , MenuButtonSize(..)
+    , MenuButtonVariant(..)
     , addGroup
     , addItem
+    , menu
+    , menuItem
     , new
     , newGroup
+    , newMenuButton
     , view
+    , viewMenuButton
     , withFooter
     , withHeader
+    , withMenuButtonActive
+    , withMenuButtonAttributes
+    , withMenuButtonSize
+    , withMenuButtonVariant
     , withNavigationLabel
     )
 
 {-| Provides reusable sidebar components intended for extraction into a standalone package.
 -}
 
-import Html exposing (Html, aside, button, div, header, nav, p, text)
+import Html exposing (Attribute, Html, aside, button, div, li, nav, p, text, ul)
 import Html.Attributes exposing (attribute, class, type_)
 import Html.Events exposing (onClick)
 
@@ -42,6 +53,33 @@ type Item msg
     = Item Bool msg String
 
 
+{-| Describes a sidebar menu button.
+-}
+type MenuButton msg
+    = MenuButton
+        { active : Bool
+        , attributes : List (Attribute msg)
+        , content : List (Html msg)
+        , size : MenuButtonSize
+        , variant : MenuButtonVariant
+        }
+
+
+{-| Describes a sidebar menu button size.
+-}
+type MenuButtonSize
+    = DefaultSize
+    | Small
+    | Large
+
+
+{-| Describes a sidebar menu button appearance.
+-}
+type MenuButtonVariant
+    = DefaultVariant
+    | Outline
+
+
 {-| Creates an empty sidebar configuration.
 -}
 new : Config msg
@@ -59,6 +97,47 @@ new =
 withFooter : Html msg -> Config msg -> Config msg
 withFooter footer (Config configuration) =
     Config { configuration | footer = Just footer }
+
+
+{-| Creates a sidebar menu button with arbitrary content.
+-}
+newMenuButton : List (Html msg) -> MenuButton msg
+newMenuButton content =
+    MenuButton
+        { active = False
+        , attributes = []
+        , content = content
+        , size = DefaultSize
+        , variant = DefaultVariant
+        }
+
+
+{-| Marks a sidebar menu button as active.
+-}
+withMenuButtonActive : Bool -> MenuButton msg -> MenuButton msg
+withMenuButtonActive active (MenuButton configuration) =
+    MenuButton { configuration | active = active }
+
+
+{-| Adds attributes to a sidebar menu button.
+-}
+withMenuButtonAttributes : List (Attribute msg) -> MenuButton msg -> MenuButton msg
+withMenuButtonAttributes attributes (MenuButton configuration) =
+    MenuButton { configuration | attributes = configuration.attributes ++ attributes }
+
+
+{-| Sets a sidebar menu button's size.
+-}
+withMenuButtonSize : MenuButtonSize -> MenuButton msg -> MenuButton msg
+withMenuButtonSize size (MenuButton configuration) =
+    MenuButton { configuration | size = size }
+
+
+{-| Sets a sidebar menu button's appearance.
+-}
+withMenuButtonVariant : MenuButtonVariant -> MenuButton msg -> MenuButton msg
+withMenuButtonVariant variant (MenuButton configuration) =
+    MenuButton { configuration | variant = variant }
 
 
 {-| Adds custom header content.
@@ -132,12 +211,112 @@ viewHeader : Maybe (Html msg) -> List (Html msg)
 viewHeader maybeHeader =
     case maybeHeader of
         Just sidebarHeader ->
-            [ header [ class "border-sidebar-border border-b px-5 py-4" ]
+            [ div
+                [ attribute "data-slot" "sidebar-header"
+                , attribute "data-sidebar" "header"
+                , class "cn-sidebar-header flex flex-col"
+                ]
                 [ sidebarHeader ]
             ]
 
         Nothing ->
             []
+
+
+{-| Renders a sidebar menu.
+-}
+menu : List (Html msg) -> Html msg
+menu content =
+    ul
+        [ attribute "data-slot" "sidebar-menu"
+        , attribute "data-sidebar" "menu"
+        , class "cn-sidebar-menu flex w-full min-w-0 flex-col"
+        ]
+        content
+
+
+{-| Renders a sidebar menu item.
+-}
+menuItem : List (Html msg) -> Html msg
+menuItem content =
+    li
+        [ attribute "data-slot" "sidebar-menu-item"
+        , attribute "data-sidebar" "menu-item"
+        , class "group/menu-item relative"
+        ]
+        content
+
+
+{-| Renders a sidebar menu button.
+-}
+viewMenuButton : MenuButton msg -> Html msg
+viewMenuButton (MenuButton configuration) =
+    button
+        ([ attribute "data-slot" "sidebar-menu-button"
+         , attribute "data-sidebar" "menu-button"
+         , attribute "data-size" (menuButtonSizeName configuration.size)
+         , type_ "button"
+         , class "cn-sidebar-menu-button peer/menu-button group/menu-button flex w-full items-center overflow-hidden outline-hidden disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50 [&_svg]:size-4 [&_svg]:shrink-0 [&>span:last-child]:truncate"
+         , class (menuButtonVariantClass configuration.variant)
+         , class (menuButtonSizeClass configuration.size)
+         ]
+            ++ menuButtonActiveAttributes configuration.active
+            ++ configuration.attributes
+        )
+        configuration.content
+
+
+{-| Returns active-state attributes for a sidebar menu button.
+-}
+menuButtonActiveAttributes : Bool -> List (Attribute msg)
+menuButtonActiveAttributes active =
+    if active then
+        [ attribute "data-active" "true" ]
+
+    else
+        []
+
+
+{-| Returns the class for a sidebar menu button size.
+-}
+menuButtonSizeClass : MenuButtonSize -> String
+menuButtonSizeClass size =
+    case size of
+        DefaultSize ->
+            "cn-sidebar-menu-button-size-default"
+
+        Small ->
+            "cn-sidebar-menu-button-size-sm"
+
+        Large ->
+            "cn-sidebar-menu-button-size-lg"
+
+
+{-| Returns the attribute value for a sidebar menu button size.
+-}
+menuButtonSizeName : MenuButtonSize -> String
+menuButtonSizeName size =
+    case size of
+        DefaultSize ->
+            "default"
+
+        Small ->
+            "sm"
+
+        Large ->
+            "lg"
+
+
+{-| Returns the class for a sidebar menu button appearance.
+-}
+menuButtonVariantClass : MenuButtonVariant -> String
+menuButtonVariantClass variant =
+    case variant of
+        DefaultVariant ->
+            "cn-sidebar-menu-button-variant-default"
+
+        Outline ->
+            "cn-sidebar-menu-button-variant-outline"
 
 
 {-| Renders navigation when groups are configured.
