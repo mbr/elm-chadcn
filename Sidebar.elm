@@ -6,6 +6,7 @@ module ChadCn.Sidebar exposing
     , new
     , newGroup
     , view
+    , withFooter
     , withHeader
     , withNavigationLabel
     )
@@ -22,7 +23,8 @@ import Html.Events exposing (onClick)
 -}
 type Config msg
     = Config
-        { groups : List (Group msg)
+        { footer : Maybe (Html msg)
+        , groups : List (Group msg)
         , header : Maybe (Html msg)
         , navigationLabel : Maybe String
         }
@@ -45,10 +47,18 @@ type Item msg
 new : Config msg
 new =
     Config
-        { groups = []
+        { footer = Nothing
+        , groups = []
         , header = Nothing
         , navigationLabel = Nothing
         }
+
+
+{-| Adds custom footer content.
+-}
+withFooter : Html msg -> Config msg -> Config msg
+withFooter footer (Config configuration) =
+    Config { configuration | footer = Just footer }
 
 
 {-| Adds custom header content.
@@ -91,10 +101,29 @@ addGroup group (Config configuration) =
 view : Config msg -> Html msg
 view (Config configuration) =
     aside
-        [ class "border-sidebar-border bg-sidebar text-sidebar-foreground border-b md:sticky md:top-0 md:h-screen md:w-64 md:shrink-0 md:border-r md:border-b-0" ]
+        [ class "border-sidebar-border bg-sidebar text-sidebar-foreground border-b md:sticky md:top-0 md:flex md:h-screen md:w-64 md:shrink-0 md:flex-col md:border-r md:border-b-0" ]
         (viewHeader configuration.header
             ++ viewNavigation configuration.navigationLabel configuration.groups
+            ++ viewFooter configuration.footer
         )
+
+
+{-| Renders optional sidebar footer content.
+-}
+viewFooter : Maybe (Html msg) -> List (Html msg)
+viewFooter maybeFooter =
+    case maybeFooter of
+        Just footer ->
+            [ div
+                [ attribute "data-slot" "sidebar-footer"
+                , attribute "data-sidebar" "footer"
+                , class "cn-sidebar-footer flex flex-col"
+                ]
+                [ footer ]
+            ]
+
+        Nothing ->
+            []
 
 
 {-| Renders optional sidebar header content.
@@ -125,11 +154,11 @@ viewNavigation maybeLabel groups =
                     case maybeLabel of
                         Just label ->
                             [ attribute "aria-label" label
-                            , class "space-y-6 p-3"
+                            , class "space-y-6 p-3 md:flex-1 md:overflow-y-auto"
                             ]
 
                         Nothing ->
-                            [ class "space-y-6 p-3" ]
+                            [ class "space-y-6 p-3 md:flex-1 md:overflow-y-auto" ]
             in
             [ nav attributes
                 (List.map viewGroup (List.reverse groups))
