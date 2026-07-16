@@ -33,7 +33,7 @@ type Config msg
         , onClick : Maybe msg
         , presentation : Presentation
         , size : Size
-        , variant : Variant
+        , variant : Maybe Variant
         }
 
 
@@ -88,7 +88,7 @@ new content =
         , onClick = Nothing
         , presentation = Standalone
         , size = Medium
-        , variant = Default
+        , variant = Nothing
         }
 
 
@@ -138,7 +138,7 @@ withType nativeType (Config configuration) =
 -}
 withVariant : Variant -> Config msg -> Config msg
 withVariant variant (Config configuration) =
-    Config { configuration | variant = variant }
+    Config { configuration | variant = Just variant }
 
 
 {-| Renders a configured button.
@@ -148,7 +148,7 @@ view (Config configuration) =
     Html.button
         ([ attribute "data-slot" "button"
          , class (baseClasses configuration.presentation)
-         , class (variantClasses configuration.variant)
+         , class (variantClasses (configuredVariant configuration.presentation configuration.variant))
          , class (presentationSizeClasses configuration.presentation configuration.size)
          , disabled configuration.disabled
          ]
@@ -263,6 +263,23 @@ sizeClasses size =
 
         LargeIcon ->
             "cn-button-size-icon-lg"
+
+
+{-| Selects the configured or contextual button appearance.
+-}
+configuredVariant : Presentation -> Maybe Variant -> Variant
+configuredVariant presentation variant =
+    case variant of
+        Just configured ->
+            configured
+
+        Nothing ->
+            case presentation of
+                Standalone ->
+                    Default
+
+                InputGroupButton ->
+                    Ghost
 
 
 {-| Returns classes for a button appearance.

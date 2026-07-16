@@ -117,7 +117,6 @@ viewAddon addon =
         ButtonAddon alignment button ->
             button
                 |> Button.asInputGroupButton
-                |> Button.withVariant Button.Ghost
                 |> Button.view
                 |> viewAddonContainer alignment
 
