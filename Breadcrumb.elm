@@ -18,7 +18,7 @@ Ports the shadcn Base UI breadcrumb using the Nova style.
 import Html exposing (Attribute, Html, a, li, nav, ol, span, text)
 import Html.Attributes exposing (attribute, class)
 import Svg exposing (circle, path, svg)
-import Svg.Attributes exposing (cx, cy, d, fill, r, stroke, strokeLinecap, strokeLinejoin, strokeWidth, viewBox)
+import Svg.Attributes as SvgAttributes exposing (cx, cy, d, fill, r, stroke, strokeLinecap, strokeLinejoin, strokeWidth, viewBox)
 
 
 {-| Renders breadcrumb navigation.
@@ -135,7 +135,7 @@ chevronRightIcon : Html msg
 chevronRightIcon =
     svg
         [ attribute "aria-hidden" "true"
-        , class "cn-rtl-flip"
+        , SvgAttributes.class "cn-rtl-flip"
         , fill "none"
         , stroke "currentColor"
         , strokeLinecap "round"
