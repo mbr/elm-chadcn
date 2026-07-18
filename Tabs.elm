@@ -10,6 +10,7 @@ module ChadCn.Tabs exposing
     , new
     , newTab
     , selected
+    , setSelected
     , update
     , view
     , withAttributes
@@ -128,6 +129,13 @@ init tabsId selectedValue =
 selected : Model -> String
 selected (Model state) =
     state.selected
+
+
+{-| Replaces the selected value without emitting a change callback.
+-}
+setSelected : String -> Model -> Model
+setSelected value (Model state) =
+    Model { state | selected = value }
 
 
 {-| Creates an empty horizontal tabs configuration.

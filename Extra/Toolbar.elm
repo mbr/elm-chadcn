@@ -72,7 +72,7 @@ view (Config configuration) =
         )
         [ div
             [ attribute "data-slot" "toolbar-start"
-            , class "flex min-w-0 items-center gap-2"
+            , class "flex min-w-0 flex-1 items-center gap-2"
             ]
             configuration.start
         , div
