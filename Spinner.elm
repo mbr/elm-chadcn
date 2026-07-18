@@ -8,7 +8,8 @@ Ports the shadcn Base UI spinner using the Nova style.
 
 import ChadCn.Icon as Icon
 import Html exposing (Html)
-import Html.Attributes exposing (attribute, class)
+import Html.Attributes exposing (attribute)
+import Svg.Attributes as SvgAttributes
 
 
 {-| Describes a spinner and its presentation.
@@ -40,6 +41,6 @@ view (Config classes) =
         , attribute "aria-label" "Loading"
         , attribute "data-slot" "spinner"
         , attribute "role" "status"
-        , class (String.join " " ("size-4 animate-spin" :: classes))
+        , SvgAttributes.class (String.join " " ("size-4 animate-spin" :: classes))
         ]
         Icon.Loader2

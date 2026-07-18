@@ -18,6 +18,7 @@ Ports the shadcn Base UI breadcrumb using the Nova style.
 import ChadCn.Icon as Icon
 import Html exposing (Attribute, Html, a, li, nav, ol, span, text)
 import Html.Attributes exposing (attribute, class)
+import Svg.Attributes as SvgAttributes
 
 
 {-| Renders breadcrumb navigation.
@@ -94,7 +95,7 @@ page attributes content =
 separator : List (Attribute msg) -> Html msg
 separator attributes =
     separatorWithContent attributes
-        [ Icon.renderWith [ class "cn-rtl-flip" ] Icon.ChevronRight ]
+        [ Icon.renderWith [ SvgAttributes.class "cn-rtl-flip" ] Icon.ChevronRight ]
 
 
 {-| Renders a breadcrumb separator with caller-owned content.
