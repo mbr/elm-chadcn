@@ -5,6 +5,7 @@ module ChadCn.Dialog exposing
     , close
     , footer
     , init
+    , isOpen
     , new
     , open
     , subscriptions
@@ -92,6 +93,13 @@ init dialogId =
         , phase = Closed
         , transition = 0
         }
+
+
+{-| Returns whether the dialog is open or closing.
+-}
+isOpen : Model -> Bool
+isOpen (Model state) =
+    state.phase /= Closed
 
 
 {-| Creates a dialog configuration with an accessible title.

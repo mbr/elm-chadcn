@@ -9,6 +9,7 @@ module ChadCn.DropdownMenu exposing
     , Side(..)
     , group
     , init
+    , isOpen
     , item
     , label
     , new
@@ -205,6 +206,13 @@ init menuId =
         , open = False
         , popup = Nothing
         }
+
+
+{-| Returns whether the dropdown menu is open.
+-}
+isOpen : Model -> Bool
+isOpen (Model state) =
+    state.open
 
 
 {-| Creates a dropdown configuration with a composed trigger.
