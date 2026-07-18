@@ -6,10 +6,9 @@ Ports the shadcn Base UI spinner using the Nova style.
 
 -}
 
+import ChadCn.Icon as Icon
 import Html exposing (Html)
-import Html.Attributes exposing (attribute)
-import Svg exposing (path, svg)
-import Svg.Attributes exposing (class, d, fill, stroke, strokeLinecap, strokeLinejoin, strokeWidth, viewBox)
+import Html.Attributes exposing (attribute, class)
 
 
 {-| Describes a spinner and its presentation.
@@ -36,16 +35,11 @@ withClass className (Config classes) =
 -}
 view : Config -> Html msg
 view (Config classes) =
-    svg
-        [ attribute "aria-label" "Loading"
+    Icon.renderWith
+        [ attribute "aria-hidden" "false"
+        , attribute "aria-label" "Loading"
         , attribute "data-slot" "spinner"
         , attribute "role" "status"
         , class (String.join " " ("size-4 animate-spin" :: classes))
-        , fill "none"
-        , stroke "currentColor"
-        , strokeLinecap "round"
-        , strokeLinejoin "round"
-        , strokeWidth "2"
-        , viewBox "0 0 24 24"
         ]
-        [ path [ d "M21 12a9 9 0 1 1-6.219-8.56" ] [] ]
+        Icon.Loader2
