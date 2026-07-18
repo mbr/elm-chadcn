@@ -25,13 +25,12 @@ module ChadCn.Dialog exposing
 import Browser.Dom as Dom
 import Browser.Events
 import ChadCn.Button as Button
+import ChadCn.Icon as Icon
 import Html exposing (Attribute, Html, div, h2, p, span)
 import Html.Attributes exposing (attribute, class, id, tabindex)
 import Html.Events
 import Json.Decode as Decode
 import Process
-import Svg exposing (path, svg)
-import Svg.Attributes exposing (d, fill, stroke, strokeLinecap, strokeLinejoin, strokeWidth, viewBox)
 import Task
 
 
@@ -410,18 +409,7 @@ focusSentinel translate message =
 -}
 closeIcon : Html msg
 closeIcon =
-    svg
-        [ attribute "aria-hidden" "true"
-        , fill "none"
-        , stroke "currentColor"
-        , strokeLinecap "round"
-        , strokeLinejoin "round"
-        , strokeWidth "2"
-        , viewBox "0 0 24 24"
-        ]
-        [ path [ d "M18 6 6 18" ] []
-        , path [ d "m6 6 12 12" ] []
-        ]
+    Icon.render Icon.X
 
 
 {-| Returns the initial focus target.

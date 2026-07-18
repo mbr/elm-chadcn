@@ -15,10 +15,9 @@ Ports the shadcn Base UI breadcrumb using the Nova style.
 
 -}
 
+import ChadCn.Icon as Icon
 import Html exposing (Attribute, Html, a, li, nav, ol, span, text)
 import Html.Attributes exposing (attribute, class)
-import Svg exposing (circle, path, svg)
-import Svg.Attributes as SvgAttributes exposing (cx, cy, d, fill, r, stroke, strokeLinecap, strokeLinejoin, strokeWidth, viewBox)
 
 
 {-| Renders breadcrumb navigation.
@@ -133,33 +132,11 @@ ellipsis attributes =
 -}
 chevronRightIcon : Html msg
 chevronRightIcon =
-    svg
-        [ attribute "aria-hidden" "true"
-        , SvgAttributes.class "cn-rtl-flip"
-        , fill "none"
-        , stroke "currentColor"
-        , strokeLinecap "round"
-        , strokeLinejoin "round"
-        , strokeWidth "2"
-        , viewBox "0 0 24 24"
-        ]
-        [ path [ d "m9 18 6-6-6-6" ] [] ]
+    Icon.renderWith [ class "cn-rtl-flip" ] Icon.ChevronRight
 
 
 {-| Renders the collapsed-path icon.
 -}
 moreHorizontalIcon : Html msg
 moreHorizontalIcon =
-    svg
-        [ attribute "aria-hidden" "true"
-        , fill "none"
-        , stroke "currentColor"
-        , strokeLinecap "round"
-        , strokeLinejoin "round"
-        , strokeWidth "2"
-        , viewBox "0 0 24 24"
-        ]
-        [ circle [ cx "12", cy "12", r "1" ] []
-        , circle [ cx "19", cy "12", r "1" ] []
-        , circle [ cx "5", cy "12", r "1" ] []
-        ]
+    Icon.render Icon.MoreHorizontal
