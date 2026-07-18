@@ -1,13 +1,9 @@
 module ChadCn.AlertDialog exposing
     ( Config
-    , Model
     , Msg
     , Size(..)
-    , close
-    , init
-    , isOpen
+    , focusInitial
     , new
-    , open
     , subscriptions
     , update
     , view
@@ -22,12 +18,10 @@ module ChadCn.AlertDialog exposing
     , withDescription
     , withInitialFocusId
     , withMedia
-    , withOnClose
-    , withRestoreFocusId
     , withSize
     )
 
-{-| Provides a shadcn Base UI and Nova-style alert dialog intended for extraction into a standalone package.
+{-| Provides a controlled shadcn Base UI and Nova-style alert dialog intended for extraction into a standalone package.
 -}
 
 import Browser.Dom as Dom
@@ -37,7 +31,6 @@ import Html exposing (Attribute, Html, div, h2, p, text)
 import Html.Attributes exposing (attribute, class, id, tabindex)
 import Html.Events
 import Json.Decode as Decode
-import Process
 import Task
 
 
@@ -51,10 +44,10 @@ type Config msg
         , content : List (Html msg)
         , contentAttributes : List (Attribute msg)
         , description : Maybe (List (Html msg))
+        , id : String
         , initialFocusId : Maybe String
         , media : Maybe (List (Html msg))
-        , onClose : Maybe msg
-        , restoreFocusId : Maybe String
+        , onCancel : msg
         , size : Size
         , title : List (Html msg)
         , translate : Msg -> msg
@@ -73,26 +66,10 @@ type Action msg
         }
 
 
-{-| Holds alert dialog interaction state.
--}
-type Model
-    = Model State
-
-
-{-| Holds internal alert dialog state.
--}
-type alias State =
-    { id : String
-    , phase : Phase
-    , transition : Int
-    }
-
-
 {-| Describes events handled by an alert dialog.
 -}
 type Msg
     = CancelPressed
-    | FinishedClosing Int
     | FinishedFocus
     | FocusedEnd
     | FocusedStart
@@ -106,36 +83,10 @@ type Size
     | Small
 
 
-{-| Describes the alert dialog's rendering phase.
+{-| Creates an alert dialog configuration with an accessible title and cancellation response.
 -}
-type Phase
-    = Closed
-    | Open
-    | Closing
-
-
-{-| Creates closed alert dialog state with a stable DOM identifier.
--}
-init : String -> Model
-init dialogId =
-    Model
-        { id = dialogId
-        , phase = Closed
-        , transition = 0
-        }
-
-
-{-| Returns whether the alert dialog is open or closing.
--}
-isOpen : Model -> Bool
-isOpen (Model state) =
-    state.phase /= Closed
-
-
-{-| Creates an alert dialog configuration with an accessible title.
--}
-new : (Msg -> msg) -> List (Html msg) -> Config msg
-new translate title =
+new : String -> (Msg -> msg) -> msg -> List (Html msg) -> Config msg
+new dialogId translate onCancel title =
     Config
         { action = Nothing
         , cancelAttributes = []
@@ -143,10 +94,10 @@ new translate title =
         , content = []
         , contentAttributes = []
         , description = Nothing
+        , id = dialogId
         , initialFocusId = Nothing
         , media = Nothing
-        , onClose = Nothing
-        , restoreFocusId = Nothing
+        , onCancel = onCancel
         , size = Default
         , title = title
         , translate = translate
@@ -254,7 +205,7 @@ withDescription description (Config configuration) =
     Config { configuration | description = Just description }
 
 
-{-| Sets the element focused when the alert dialog opens.
+{-| Sets the element focused when the alert dialog is rendered.
 -}
 withInitialFocusId : String -> Config msg -> Config msg
 withInitialFocusId elementId (Config configuration) =
@@ -268,20 +219,6 @@ withMedia media (Config configuration) =
     Config { configuration | media = Just media }
 
 
-{-| Sets the message emitted after the alert dialog closes.
--}
-withOnClose : msg -> Config msg -> Config msg
-withOnClose message (Config configuration) =
-    Config { configuration | onClose = Just message }
-
-
-{-| Sets the element focused after the alert dialog closes.
--}
-withRestoreFocusId : String -> Config msg -> Config msg
-withRestoreFocusId elementId (Config configuration) =
-    Config { configuration | restoreFocusId = Just elementId }
-
-
 {-| Sets the alert dialog's constrained width.
 -}
 withSize : Size -> Config msg -> Config msg
@@ -289,131 +226,69 @@ withSize size (Config configuration) =
     Config { configuration | size = size }
 
 
-{-| Opens the alert dialog and moves focus to its safe response.
+{-| Moves focus to the alert dialog's safe response.
 -}
-open : Config msg -> Model -> ( Model, Cmd msg )
-open (Config configuration) (Model state) =
-    let
-        openedState =
-            { state
-                | phase = Open
-                , transition = state.transition + 1
-            }
-    in
-    ( Model openedState
-    , focus configuration.translate (initialFocusTarget configuration openedState.id)
-    )
-
-
-{-| Starts closing the alert dialog.
--}
-close : Config msg -> Model -> ( Model, Cmd msg )
-close config model =
-    beginClose config model
+focusInitial : Config msg -> Cmd msg
+focusInitial (Config configuration) =
+    focus configuration.translate
+        (initialFocusTarget configuration configuration.id)
 
 
 {-| Applies an alert dialog event.
 -}
-update : Config msg -> Msg -> Model -> ( Model, Cmd msg )
-update ((Config configuration) as config) message ((Model state) as model) =
+update : Config msg -> Msg -> Cmd msg
+update (Config configuration) message =
     case message of
         CancelPressed ->
-            beginClose config model
-
-        FinishedClosing transition ->
-            if state.phase == Closing && state.transition == transition then
-                ( Model { state | phase = Closed }
-                , Cmd.batch
-                    [ restoreFocus configuration
-                    , configuration.onClose
-                        |> Maybe.map schedule
-                        |> Maybe.withDefault Cmd.none
-                    ]
-                )
-
-            else
-                ( model, Cmd.none )
+            schedule configuration.onCancel
 
         FinishedFocus ->
-            ( model, Cmd.none )
+            Cmd.none
 
         FocusedEnd ->
-            ( model
-            , focus configuration.translate (initialFocusTarget configuration state.id)
-            )
+            focus configuration.translate
+                (initialFocusTarget configuration configuration.id)
 
         FocusedStart ->
-            ( model
-            , focus configuration.translate (lastFocusTarget configuration state.id)
-            )
+            focus configuration.translate
+                (lastFocusTarget configuration configuration.id)
 
         PressedEscape ->
-            beginClose config model
+            schedule configuration.onCancel
 
 
-{-| Subscribes to keyboard cancellation while the alert dialog is open.
+{-| Subscribes to keyboard cancellation.
 -}
-subscriptions : Config msg -> Model -> Sub msg
-subscriptions (Config configuration) (Model state) =
-    if state.phase == Open then
-        Browser.Events.onKeyDown
-            (Decode.field "key" Decode.string
-                |> Decode.andThen
-                    (\key ->
-                        if key == "Escape" then
-                            Decode.succeed (configuration.translate PressedEscape)
+subscriptions : Config msg -> Sub msg
+subscriptions (Config configuration) =
+    Browser.Events.onKeyDown
+        (Decode.field "key" Decode.string
+            |> Decode.andThen
+                (\key ->
+                    if key == "Escape" then
+                        Decode.succeed (configuration.translate PressedEscape)
 
-                        else
-                            Decode.fail "Not an alert dialog dismissal key"
-                    )
-            )
-
-    else
-        Sub.none
+                    else
+                        Decode.fail "Not an alert dialog dismissal key"
+                )
+        )
 
 
 {-| Renders the alert dialog.
 -}
-view : Model -> Config msg -> Html msg
-view (Model state) ((Config configuration) as config) =
+view : Config msg -> Html msg
+view config =
     div
         [ attribute "data-slot" "alert-dialog"
         , class "contents"
         ]
-        (if state.phase == Closed then
-            []
-
-         else
-            [ viewPortal state config ]
-        )
-
-
-{-| Starts an animated close transition.
--}
-beginClose : Config msg -> Model -> ( Model, Cmd msg )
-beginClose (Config configuration) ((Model state) as model) =
-    if state.phase == Open then
-        let
-            transition =
-                state.transition + 1
-        in
-        ( Model
-            { state
-                | phase = Closing
-                , transition = transition
-            }
-        , Process.sleep 100
-            |> Task.perform (always (configuration.translate (FinishedClosing transition)))
-        )
-
-    else
-        ( model, Cmd.none )
+        [ viewPortal config ]
 
 
 {-| Renders the alert dialog portal contents.
 -}
-viewPortal : State -> Config msg -> Html msg
-viewPortal state ((Config configuration) as config) =
+viewPortal : Config msg -> Html msg
+viewPortal ((Config configuration) as config) =
     div
         [ attribute "data-slot" "alert-dialog-portal"
         , class "contents"
@@ -421,36 +296,34 @@ viewPortal state ((Config configuration) as config) =
         [ div
             [ attribute "data-slot" "alert-dialog-overlay"
             , class "cn-alert-dialog-overlay fixed inset-0 isolate z-50"
-            , phaseAttribute state.phase
             ]
             []
-        , viewPopup state config
+        , viewPopup configuration.id config
         ]
 
 
 {-| Renders the modal alert dialog popup.
 -}
-viewPopup : State -> Config msg -> Html msg
-viewPopup state (Config configuration) =
+viewPopup : String -> Config msg -> Html msg
+viewPopup dialogId (Config configuration) =
     div
-        ([ id (contentId state.id)
+        ([ id (contentId dialogId)
          , attribute "data-slot" "alert-dialog-content"
          , attribute "data-size" (sizeName configuration.size)
-         , attribute "aria-labelledby" (titleId state.id)
+         , attribute "aria-labelledby" (titleId dialogId)
          , attribute "aria-modal" "true"
          , attribute "role" "alertdialog"
          , class "cn-alert-dialog-content group/alert-dialog-content fixed top-1/2 left-1/2 z-50 grid w-full -translate-x-1/2 -translate-y-1/2 outline-none"
-         , phaseAttribute state.phase
          , tabindex -1
          ]
-            ++ descriptionAttributes configuration.description state.id
+            ++ descriptionAttributes configuration.description dialogId
             ++ configuration.contentAttributes
         )
         ([ focusSentinel configuration.translate FocusedStart
-         , viewHeader state configuration
+         , viewHeader dialogId configuration
          ]
             ++ configuration.content
-            ++ [ viewFooter state configuration
+            ++ [ viewFooter dialogId configuration
                , focusSentinel configuration.translate FocusedEnd
                ]
         )
@@ -458,21 +331,21 @@ viewPopup state (Config configuration) =
 
 {-| Renders the alert dialog heading.
 -}
-viewHeader : State -> { config | description : Maybe (List (Html msg)), media : Maybe (List (Html msg)), title : List (Html msg) } -> Html msg
-viewHeader state configuration =
+viewHeader : String -> { config | description : Maybe (List (Html msg)), media : Maybe (List (Html msg)), title : List (Html msg) } -> Html msg
+viewHeader dialogId configuration =
     div
         [ attribute "data-slot" "alert-dialog-header"
         , class "cn-alert-dialog-header"
         ]
         (viewMedia configuration.media
             ++ [ h2
-                    [ id (titleId state.id)
+                    [ id (titleId dialogId)
                     , attribute "data-slot" "alert-dialog-title"
                     , class "cn-alert-dialog-title cn-font-heading"
                     ]
                     configuration.title
                ]
-            ++ viewDescription state.id configuration.description
+            ++ viewDescription dialogId configuration.description
         )
 
 
@@ -513,22 +386,24 @@ viewDescription dialogId description =
 
 {-| Renders explicit alert dialog responses.
 -}
-viewFooter : State -> { config | action : Maybe (Action msg), cancelAttributes : List (Attribute msg), cancelContent : List (Html msg), translate : Msg -> msg } -> Html msg
-viewFooter state configuration =
+viewFooter : String -> { config | action : Maybe (Action msg), cancelAttributes : List (Attribute msg), cancelContent : List (Html msg), translate : Msg -> msg } -> Html msg
+viewFooter dialogId configuration =
     div
         [ attribute "data-slot" "alert-dialog-footer"
         , class "cn-alert-dialog-footer flex flex-col-reverse gap-2 group-data-[size=sm]/alert-dialog-content:grid group-data-[size=sm]/alert-dialog-content:grid-cols-2 sm:flex-row sm:justify-end"
         ]
-        (viewCancel state configuration :: viewAction state configuration.action)
+        (viewCancel dialogId configuration
+            :: viewAction dialogId configuration.action
+        )
 
 
 {-| Renders the alert dialog cancellation response.
 -}
-viewCancel : State -> { config | cancelAttributes : List (Attribute msg), cancelContent : List (Html msg), translate : Msg -> msg } -> Html msg
-viewCancel state configuration =
+viewCancel : String -> { config | cancelAttributes : List (Attribute msg), cancelContent : List (Html msg), translate : Msg -> msg } -> Html msg
+viewCancel dialogId configuration =
     Button.new configuration.cancelContent
         |> Button.withAttributes
-            ([ id (cancelButtonId state.id)
+            ([ id (cancelButtonId dialogId)
              , attribute "data-slot" "alert-dialog-cancel"
              , class "cn-alert-dialog-cancel"
              ]
@@ -541,13 +416,13 @@ viewCancel state configuration =
 
 {-| Renders the configured primary response.
 -}
-viewAction : State -> Maybe (Action msg) -> List (Html msg)
-viewAction state action =
+viewAction : String -> Maybe (Action msg) -> List (Html msg)
+viewAction dialogId action =
     case action of
         Just (Action configuration) ->
             [ Button.new configuration.content
                 |> Button.withAttributes
-                    ([ id (actionButtonId state.id)
+                    ([ id (actionButtonId dialogId)
                      , attribute "data-slot" "alert-dialog-action"
                      , class "cn-alert-dialog-action"
                      ]
@@ -594,15 +469,6 @@ lastFocusTarget configuration dialogId =
             cancelButtonId dialogId
 
 
-{-| Restores focus when a configured target exists.
--}
-restoreFocus : { config | restoreFocusId : Maybe String, translate : Msg -> msg } -> Cmd msg
-restoreFocus configuration =
-    configuration.restoreFocusId
-        |> Maybe.map (focus configuration.translate)
-        |> Maybe.withDefault Cmd.none
-
-
 {-| Focuses an element and reports completion.
 -}
 focus : (Msg -> msg) -> String -> Cmd msg
@@ -617,21 +483,6 @@ schedule : msg -> Cmd msg
 schedule message =
     Task.succeed message
         |> Task.perform identity
-
-
-{-| Returns the state marker used by Nova animations.
--}
-phaseAttribute : Phase -> Attribute msg
-phaseAttribute phase =
-    case phase of
-        Closed ->
-            attribute "data-closed" ""
-
-        Open ->
-            attribute "data-open" ""
-
-        Closing ->
-            attribute "data-closed" ""
 
 
 {-| Returns accessible description attributes when present.
