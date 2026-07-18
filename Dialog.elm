@@ -378,7 +378,7 @@ viewHeader state configuration =
 viewCloseButton : (Msg -> msg) -> String -> Html msg
 viewCloseButton translate dialogId =
     Button.new
-        [ closeIcon
+        [ Icon.render Icon.X
         , span [ class "sr-only" ] [ Html.text "Close" ]
         ]
         |> Button.withAttributes
@@ -403,13 +403,6 @@ focusSentinel translate message =
         , Html.Events.onFocus (translate message)
         ]
         []
-
-
-{-| Renders the close icon.
--}
-closeIcon : Html msg
-closeIcon =
-    Icon.render Icon.X
 
 
 {-| Returns the initial focus target.

@@ -93,7 +93,8 @@ page attributes content =
 -}
 separator : List (Attribute msg) -> Html msg
 separator attributes =
-    separatorWithContent attributes [ chevronRightIcon ]
+    separatorWithContent attributes
+        [ Icon.renderWith [ class "cn-rtl-flip" ] Icon.ChevronRight ]
 
 
 {-| Renders a breadcrumb separator with caller-owned content.
@@ -123,20 +124,6 @@ ellipsis attributes =
          ]
             ++ attributes
         )
-        [ moreHorizontalIcon
+        [ Icon.render Icon.MoreHorizontal
         , span [ class "sr-only" ] [ text "More" ]
         ]
-
-
-{-| Renders the default separator icon.
--}
-chevronRightIcon : Html msg
-chevronRightIcon =
-    Icon.renderWith [ class "cn-rtl-flip" ] Icon.ChevronRight
-
-
-{-| Renders the collapsed-path icon.
--}
-moreHorizontalIcon : Html msg
-moreHorizontalIcon =
-    Icon.render Icon.MoreHorizontal
