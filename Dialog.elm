@@ -11,12 +11,14 @@ module ChadCn.Dialog exposing
     , subscriptions
     , update
     , view
+    , withCloseButton
     , withContent
     , withContentAttributes
     , withDescription
     , withInitialFocusId
     , withOnClose
     , withRestoreFocusId
+    , withVisuallyHiddenHeader
     )
 
 {-| Provides a shadcn Base UI and Nova-style dialog intended for extraction into a standalone package.
@@ -27,10 +29,9 @@ import Browser.Events
 import ChadCn.Button as Button
 import ChadCn.Icon as Icon
 import Html exposing (Attribute, Html, div, h2, p, span)
-import Html.Attributes exposing (attribute, class, id, tabindex)
+import Html.Attributes exposing (attribute, class, classList, id, tabindex)
 import Html.Events
 import Json.Decode as Decode
-import Process
 import Task
 
 
@@ -44,8 +45,10 @@ type Config msg
         , initialFocusId : Maybe String
         , onClose : Maybe msg
         , restoreFocusId : Maybe String
+        , showCloseButton : Bool
         , title : List (Html msg)
         , translate : Msg -> msg
+        , visuallyHiddenHeader : Bool
         }
 
 
@@ -59,8 +62,7 @@ type Model
 -}
 type alias State =
     { id : String
-    , phase : Phase
-    , transition : Int
+    , open : Bool
     }
 
 
@@ -68,19 +70,10 @@ type alias State =
 -}
 type Msg
     = CloseRequested
-    | FinishedClosing Int
     | FinishedFocus
     | FocusedEnd
     | FocusedStart
     | PressedEscape
-
-
-{-| Describes the dialog's rendering phase.
--}
-type Phase
-    = Closed
-    | Open
-    | Closing
 
 
 {-| Creates closed dialog state with a stable DOM identifier.
@@ -89,16 +82,15 @@ init : String -> Model
 init dialogId =
     Model
         { id = dialogId
-        , phase = Closed
-        , transition = 0
+        , open = False
         }
 
 
-{-| Returns whether the dialog is open or closing.
+{-| Returns whether the dialog is open.
 -}
 isOpen : Model -> Bool
 isOpen (Model state) =
-    state.phase /= Closed
+    state.open
 
 
 {-| Creates a dialog configuration with an accessible title.
@@ -112,9 +104,18 @@ new translate title =
         , initialFocusId = Nothing
         , onClose = Nothing
         , restoreFocusId = Nothing
+        , showCloseButton = True
         , title = title
         , translate = translate
+        , visuallyHiddenHeader = False
         }
+
+
+{-| Controls whether the dialog renders its close control.
+-}
+withCloseButton : Bool -> Config msg -> Config msg
+withCloseButton showCloseButton (Config configuration) =
+    Config { configuration | showCloseButton = showCloseButton }
 
 
 {-| Sets the dialog's caller-owned content.
@@ -162,73 +163,78 @@ withRestoreFocusId elementId (Config configuration) =
     Config { configuration | restoreFocusId = Just elementId }
 
 
+{-| Controls whether the dialog header is only exposed to assistive technology.
+-}
+withVisuallyHiddenHeader : Bool -> Config msg -> Config msg
+withVisuallyHiddenHeader visuallyHidden (Config configuration) =
+    Config { configuration | visuallyHiddenHeader = visuallyHidden }
+
+
 {-| Opens the dialog and moves focus into it.
 -}
 open : Config msg -> Model -> ( Model, Cmd msg )
 open (Config configuration) (Model state) =
-    let
-        openedState =
-            { state
-                | phase = Open
-                , transition = state.transition + 1
-            }
-    in
-    ( Model openedState
-    , focus configuration.translate (initialFocusTarget configuration openedState.id)
+    ( Model { state | open = True }
+    , focus configuration.translate (initialFocusTarget configuration state.id)
     )
 
 
-{-| Starts closing the dialog.
+{-| Closes the dialog immediately.
 -}
 close : Config msg -> Model -> ( Model, Cmd msg )
-close config model =
-    beginClose config model
+close (Config configuration) ((Model state) as model) =
+    if state.open then
+        ( Model { state | open = False }
+        , Cmd.batch
+            [ restoreFocus configuration
+            , configuration.onClose
+                |> Maybe.map schedule
+                |> Maybe.withDefault Cmd.none
+            ]
+        )
+
+    else
+        ( model, Cmd.none )
 
 
 {-| Applies a dialog message.
 -}
 update : Config msg -> Msg -> Model -> ( Model, Cmd msg )
-update ((Config configuration) as config) message ((Model state) as model) =
+update ((Config configuration) as config) message model =
     case message of
         CloseRequested ->
-            beginClose config model
-
-        FinishedClosing transition ->
-            if state.phase == Closing && state.transition == transition then
-                ( Model { state | phase = Closed }
-                , Cmd.batch
-                    [ restoreFocus configuration
-                    , configuration.onClose
-                        |> Maybe.map schedule
-                        |> Maybe.withDefault Cmd.none
-                    ]
-                )
-
-            else
-                ( model, Cmd.none )
+            close config model
 
         FinishedFocus ->
             ( model, Cmd.none )
 
         FocusedEnd ->
+            let
+                (Model state) =
+                    model
+            in
             ( model
             , focus configuration.translate (initialFocusTarget configuration state.id)
             )
 
         FocusedStart ->
+            let
+                (Model state) =
+                    model
+            in
             ( model
-            , focus configuration.translate (closeButtonId state.id)
+            , focus configuration.translate (lastFocusTarget configuration state.id)
             )
 
         PressedEscape ->
-            beginClose config model
+            close config model
 
 
 {-| Subscribes to document-level dismissal while the dialog is open.
 -}
 subscriptions : Config msg -> Model -> Sub msg
 subscriptions (Config configuration) (Model state) =
-    if state.phase == Open then
+    if state.open then
         Browser.Events.onKeyDown
             (Decode.field "key" Decode.string
                 |> Decode.andThen
@@ -253,11 +259,11 @@ view (Model state) ((Config configuration) as config) =
         [ attribute "data-slot" "dialog"
         , class "contents"
         ]
-        (if state.phase == Closed then
-            []
+        (if state.open then
+            [ viewPortal state config ]
 
          else
-            [ viewPortal state config ]
+            []
         )
 
 
@@ -274,28 +280,6 @@ footer attributes content =
         content
 
 
-{-| Starts an animated close transition when the dialog is open.
--}
-beginClose : Config msg -> Model -> ( Model, Cmd msg )
-beginClose (Config configuration) ((Model state) as model) =
-    if state.phase == Open then
-        let
-            transition =
-                state.transition + 1
-        in
-        ( Model
-            { state
-                | phase = Closing
-                , transition = transition
-            }
-        , Process.sleep 100
-            |> Task.perform (always (configuration.translate (FinishedClosing transition)))
-        )
-
-    else
-        ( model, Cmd.none )
-
-
 {-| Renders the dialog portal contents.
 -}
 viewPortal : State -> Config msg -> Html msg
@@ -306,8 +290,8 @@ viewPortal state ((Config configuration) as config) =
         ]
         [ div
             [ attribute "data-slot" "dialog-overlay"
+            , attribute "data-open" ""
             , class "cn-dialog-overlay fixed inset-0 isolate z-50"
-            , phaseAttribute state.phase
             , Html.Events.onMouseDown (configuration.translate CloseRequested)
             ]
             []
@@ -322,11 +306,11 @@ viewPopup state (Config configuration) =
     div
         ([ id (contentId state.id)
          , attribute "data-slot" "dialog-content"
+         , attribute "data-open" ""
          , attribute "aria-labelledby" (titleId state.id)
          , attribute "aria-modal" "true"
          , attribute "role" "dialog"
          , class "cn-dialog-content fixed top-1/2 left-1/2 z-50 grid w-full max-w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 gap-4 outline-none sm:max-w-sm"
-         , phaseAttribute state.phase
          , tabindex -1
          ]
             ++ descriptionAttributes configuration.description state.id
@@ -336,19 +320,27 @@ viewPopup state (Config configuration) =
          , viewHeader state configuration
          ]
             ++ configuration.content
-            ++ [ viewCloseButton configuration.translate state.id
-               , focusSentinel configuration.translate FocusedEnd
-               ]
+            ++ viewCloseButton configuration state.id
+            ++ [ focusSentinel configuration.translate FocusedEnd ]
         )
 
 
 {-| Renders the dialog heading.
 -}
-viewHeader : State -> { config | description : Maybe (List (Html msg)), title : List (Html msg) } -> Html msg
+viewHeader :
+    State
+    ->
+        { config
+            | description : Maybe (List (Html msg))
+            , title : List (Html msg)
+            , visuallyHiddenHeader : Bool
+        }
+    -> Html msg
 viewHeader state configuration =
     div
         [ attribute "data-slot" "dialog-header"
         , class "cn-dialog-header flex flex-col"
+        , classList [ ( "sr-only", configuration.visuallyHiddenHeader ) ]
         ]
         ([ h2
             [ id (titleId state.id)
@@ -373,24 +365,32 @@ viewHeader state configuration =
         )
 
 
-{-| Renders the popup's close control.
+{-| Renders the popup's optional close control.
 -}
-viewCloseButton : (Msg -> msg) -> String -> Html msg
-viewCloseButton translate dialogId =
-    Button.new
-        [ Icon.render Icon.X
-        , span [ class "sr-only" ] [ Html.text "Close" ]
-        ]
-        |> Button.withAttributes
-            [ id (closeButtonId dialogId)
-            , attribute "data-slot" "dialog-close"
-            , attribute "aria-label" "Close"
-            , class "cn-dialog-close"
+viewCloseButton :
+    { config | showCloseButton : Bool, translate : Msg -> msg }
+    -> String
+    -> List (Html msg)
+viewCloseButton configuration dialogId =
+    if configuration.showCloseButton then
+        [ Button.new
+            [ Icon.render Icon.X
+            , span [ class "sr-only" ] [ Html.text "Close" ]
             ]
-        |> Button.withOnClick (translate CloseRequested)
-        |> Button.withSize Button.SmallIcon
-        |> Button.withVariant Button.Ghost
-        |> Button.view
+            |> Button.withAttributes
+                [ id (closeButtonId dialogId)
+                , attribute "data-slot" "dialog-close"
+                , attribute "aria-label" "Close"
+                , class "cn-dialog-close"
+                ]
+            |> Button.withOnClick (configuration.translate CloseRequested)
+            |> Button.withSize Button.SmallIcon
+            |> Button.withVariant Button.Ghost
+            |> Button.view
+        ]
+
+    else
+        []
 
 
 {-| Renders an invisible focus-loop boundary.
@@ -407,9 +407,33 @@ focusSentinel translate message =
 
 {-| Returns the initial focus target.
 -}
-initialFocusTarget : { config | initialFocusId : Maybe String } -> String -> String
+initialFocusTarget :
+    { config | initialFocusId : Maybe String, showCloseButton : Bool }
+    -> String
+    -> String
 initialFocusTarget configuration dialogId =
-    Maybe.withDefault (closeButtonId dialogId) configuration.initialFocusId
+    configuration.initialFocusId
+        |> Maybe.withDefault
+            (if configuration.showCloseButton then
+                closeButtonId dialogId
+
+             else
+                contentId dialogId
+            )
+
+
+{-| Returns the final focus-loop target.
+-}
+lastFocusTarget :
+    { config | initialFocusId : Maybe String, showCloseButton : Bool }
+    -> String
+    -> String
+lastFocusTarget configuration dialogId =
+    if configuration.showCloseButton then
+        closeButtonId dialogId
+
+    else
+        initialFocusTarget configuration dialogId
 
 
 {-| Restores focus when a configured target exists.
@@ -437,21 +461,6 @@ schedule message =
         |> Task.perform identity
 
 
-{-| Returns the state marker used by Nova animations.
--}
-phaseAttribute : Phase -> Attribute msg
-phaseAttribute phase =
-    case phase of
-        Closed ->
-            attribute "data-closed" ""
-
-        Open ->
-            attribute "data-open" ""
-
-        Closing ->
-            attribute "data-closed" ""
-
-
 {-| Returns accessible description attributes when present.
 -}
 descriptionAttributes : Maybe a -> String -> List (Attribute msg)
@@ -464,7 +473,7 @@ descriptionAttributes description dialogId =
             []
 
 
-{-| Returns the popup identifier.
+{-| Returns the dialog popup identifier.
 -}
 contentId : String -> String
 contentId dialogId =
