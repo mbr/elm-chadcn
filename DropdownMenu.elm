@@ -7,6 +7,7 @@ module ChadCn.DropdownMenu exposing
     , Model
     , Msg
     , Side(..)
+    , dismiss
     , group
     , init
     , isOpen
@@ -206,6 +207,13 @@ init menuId =
         , open = False
         , popup = Nothing
         }
+
+
+{-| Closes the dropdown menu without moving focus.
+-}
+dismiss : Model -> Model
+dismiss =
+    close
 
 
 {-| Returns whether the dropdown menu is open.
