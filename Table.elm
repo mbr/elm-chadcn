@@ -3,20 +3,35 @@ module ChadCn.Table exposing
     , Column
     , Config
     , Model
+    , Wrapping(..)
     , addColumn
     , new
     , newColumn
     , view
     , withAlignment
+    , withBodyAttributes
     , withCaption
+    , withCellAttributes
     , withCellRenderer
+    , withContainerAttributes
+    , withHeaderAttributes
     , withHeading
+    , withHeadingAttributes
+    , withRowAttributes
+    , withRowHeading
+    , withTableAttributes
+    , withWrapping
     )
 
-{-| Provides a reusable table component intended for extraction into a standalone package.
+{-| Provides an extraction-ready table component.
+
+This ports the shadcn/ui Base UI Table component with the Nova style from
+<https://ui.shadcn.com/r/styles/base-nova/table.json>. The column API adds a
+typed projection over the upstream structural primitives.
+
 -}
 
-import Html exposing (Html, caption, div, table, tbody, td, text, th, thead, tr)
+import Html exposing (Attribute, Html, caption, div, table, tbody, td, text, th, thead, tr)
 import Html.Attributes exposing (attribute, class)
 
 
@@ -30,8 +45,13 @@ type alias Model row =
 -}
 type Config row msg
     = Config
-        { caption : Maybe (Html msg)
+        { bodyAttributes : List (Attribute msg)
+        , caption : Maybe (Html msg)
         , columns : List (Column row msg)
+        , containerAttributes : List (Attribute msg)
+        , headerAttributes : List (Attribute msg)
+        , rowAttributes : List (Attribute msg)
+        , tableAttributes : List (Attribute msg)
         }
 
 
@@ -40,8 +60,12 @@ type Config row msg
 type Column row msg
     = Column
         { alignment : Alignment
+        , cellAttributes : List (Attribute msg)
         , cellRenderer : row -> Html msg
         , heading : Html msg
+        , headingAttributes : List (Attribute msg)
+        , rowHeading : Bool
+        , wrapping : Wrapping
         }
 
 
@@ -53,13 +77,25 @@ type Alignment
     | Right
 
 
+{-| Describes whether data cells preserve content on one line.
+-}
+type Wrapping
+    = NoWrap
+    | Wrap
+
+
 {-| Creates an empty table configuration.
 -}
 new : Config row msg
 new =
     Config
-        { caption = Nothing
+        { bodyAttributes = []
+        , caption = Nothing
         , columns = []
+        , containerAttributes = []
+        , headerAttributes = []
+        , rowAttributes = []
+        , tableAttributes = []
         }
 
 
@@ -69,8 +105,12 @@ newColumn : Column row msg
 newColumn =
     Column
         { alignment = Left
+        , cellAttributes = []
         , cellRenderer = always (text "")
         , heading = text ""
+        , headingAttributes = []
+        , rowHeading = False
+        , wrapping = NoWrap
         }
 
 
@@ -81,6 +121,13 @@ withHeading heading (Column column) =
     Column { column | heading = heading }
 
 
+{-| Adds attributes to a column heading cell.
+-}
+withHeadingAttributes : List (Attribute msg) -> Column row msg -> Column row msg
+withHeadingAttributes attributes (Column column) =
+    Column { column | headingAttributes = attributes }
+
+
 {-| Adds a row projection to a column.
 -}
 withCellRenderer : (row -> Html msg) -> Column row msg -> Column row msg
@@ -88,11 +135,32 @@ withCellRenderer cellRenderer (Column column) =
     Column { column | cellRenderer = cellRenderer }
 
 
+{-| Adds attributes to a column's data cells.
+-}
+withCellAttributes : List (Attribute msg) -> Column row msg -> Column row msg
+withCellAttributes attributes (Column column) =
+    Column { column | cellAttributes = attributes }
+
+
 {-| Sets the horizontal alignment of a column.
 -}
 withAlignment : Alignment -> Column row msg -> Column row msg
 withAlignment alignment (Column column) =
     Column { column | alignment = alignment }
+
+
+{-| Sets whether a column's data cells may wrap.
+-}
+withWrapping : Wrapping -> Column row msg -> Column row msg
+withWrapping wrapping (Column column) =
+    Column { column | wrapping = wrapping }
+
+
+{-| Renders a column's data cells as semantic row headings.
+-}
+withRowHeading : Column row msg -> Column row msg
+withRowHeading (Column column) =
+    Column { column | rowHeading = True }
 
 
 {-| Adds a configured column to a table.
@@ -109,6 +177,41 @@ withCaption tableCaption (Config configuration) =
     Config { configuration | caption = Just tableCaption }
 
 
+{-| Adds attributes to the horizontal overflow container.
+-}
+withContainerAttributes : List (Attribute msg) -> Config row msg -> Config row msg
+withContainerAttributes attributes (Config configuration) =
+    Config { configuration | containerAttributes = attributes }
+
+
+{-| Adds attributes to the table element.
+-}
+withTableAttributes : List (Attribute msg) -> Config row msg -> Config row msg
+withTableAttributes attributes (Config configuration) =
+    Config { configuration | tableAttributes = attributes }
+
+
+{-| Adds attributes to the table header.
+-}
+withHeaderAttributes : List (Attribute msg) -> Config row msg -> Config row msg
+withHeaderAttributes attributes (Config configuration) =
+    Config { configuration | headerAttributes = attributes }
+
+
+{-| Adds attributes to the table body.
+-}
+withBodyAttributes : List (Attribute msg) -> Config row msg -> Config row msg
+withBodyAttributes attributes (Config configuration) =
+    Config { configuration | bodyAttributes = attributes }
+
+
+{-| Adds attributes to every table row.
+-}
+withRowAttributes : List (Attribute msg) -> Config row msg -> Config row msg
+withRowAttributes attributes (Config configuration) =
+    Config { configuration | rowAttributes = attributes }
+
+
 {-| Renders a configured table from caller-owned rows.
 -}
 view : Model row -> Config row msg -> Html msg
@@ -118,16 +221,20 @@ view model (Config configuration) =
             List.reverse configuration.columns
     in
     div
-        [ attribute "data-slot" "table-container"
-        , class "relative w-full overflow-x-auto"
-        ]
+        ([ attribute "data-slot" "table-container"
+         , class "relative w-full overflow-x-auto"
+         ]
+            ++ configuration.containerAttributes
+        )
         [ table
-            [ attribute "data-slot" "table"
-            , class "w-full caption-bottom text-sm"
-            ]
+            ([ attribute "data-slot" "table"
+             , class "w-full caption-bottom text-sm"
+             ]
+                ++ configuration.tableAttributes
+            )
             (viewCaption configuration.caption
-                ++ viewHeader columns
-                ++ [ viewBody model columns ]
+                ++ viewHeader configuration.headerAttributes configuration.rowAttributes columns
+                ++ [ viewBody configuration.bodyAttributes configuration.rowAttributes model columns ]
             )
         ]
 
@@ -151,18 +258,16 @@ viewCaption maybeCaption =
 
 {-| Renders table headings when columns are configured.
 -}
-viewHeader : List (Column row msg) -> List (Html msg)
-viewHeader columns =
+viewHeader : List (Attribute msg) -> List (Attribute msg) -> List (Column row msg) -> List (Html msg)
+viewHeader headerAttributes rowAttributes columns =
     case columns of
         [] ->
             []
 
         _ ->
             [ thead
-                [ attribute "data-slot" "table-header"
-                , class "[&_tr]:border-b"
-                ]
-                [ tr rowAttributes (List.map viewColumn columns) ]
+                ([ attribute "data-slot" "table-header" ] ++ headerAttributes)
+                [ tr (viewRowAttributes rowAttributes False) (List.map viewColumn columns) ]
             ]
 
 
@@ -171,50 +276,76 @@ viewHeader columns =
 viewColumn : Column row msg -> Html msg
 viewColumn (Column column) =
     th
-        [ attribute "data-slot" "table-head"
-        , class "h-10 px-2 align-middle font-medium whitespace-nowrap text-foreground [&:has([role=checkbox])]:pr-0 [&>[role=checkbox]]:translate-y-[2px]"
-        , class (alignmentClass column.alignment)
-        ]
+        ([ attribute "data-slot" "table-head"
+         , attribute "scope" "col"
+         , class "h-10 px-2 align-middle font-medium whitespace-nowrap text-foreground [&:has([role=checkbox])]:pr-0"
+         , class (alignmentClass column.alignment)
+         ]
+            ++ column.headingAttributes
+        )
         [ column.heading ]
 
 
 {-| Renders the table body.
 -}
-viewBody : Model row -> List (Column row msg) -> Html msg
-viewBody model columns =
+viewBody : List (Attribute msg) -> List (Attribute msg) -> Model row -> List (Column row msg) -> Html msg
+viewBody bodyAttributes rowAttributes model columns =
+    let
+        lastIndex =
+            List.length model - 1
+    in
     tbody
-        [ attribute "data-slot" "table-body"
-        , class "[&_tr:last-child]:border-0"
-        ]
-        (List.map (viewRow columns) model)
+        ([ attribute "data-slot" "table-body" ] ++ bodyAttributes)
+        (List.indexedMap (viewRow rowAttributes lastIndex columns) model)
 
 
 {-| Renders one model row using the configured columns.
 -}
-viewRow : List (Column row msg) -> row -> Html msg
-viewRow columns row =
-    tr rowAttributes (List.map (viewCell row) columns)
+viewRow : List (Attribute msg) -> Int -> List (Column row msg) -> Int -> row -> Html msg
+viewRow rowAttributes lastIndex columns index row =
+    tr
+        (viewRowAttributes rowAttributes (index == lastIndex))
+        (List.map (viewCell row) columns)
 
 
 {-| Returns the shared attributes for a table row.
 -}
-rowAttributes : List (Html.Attribute msg)
-rowAttributes =
+viewRowAttributes : List (Attribute msg) -> Bool -> List (Attribute msg)
+viewRowAttributes attributes isLast =
     [ attribute "data-slot" "table-row"
     , class "border-b transition-colors hover:bg-muted/50 has-aria-expanded:bg-muted/50 data-[state=selected]:bg-muted"
+    , class
+        (if isLast then
+            "border-0"
+
+         else
+            ""
+        )
     ]
+        ++ attributes
 
 
 {-| Renders a projected table cell.
 -}
 viewCell : row -> Column row msg -> Html msg
 viewCell row (Column column) =
-    td
-        [ attribute "data-slot" "table-cell"
-        , class "p-2 align-middle whitespace-nowrap [&:has([role=checkbox])]:pr-0 [&>[role=checkbox]]:translate-y-[2px]"
-        , class (alignmentClass column.alignment)
-        ]
-        [ column.cellRenderer row ]
+    let
+        attributes =
+            [ attribute "data-slot" "table-cell"
+            , class "p-2 align-middle [&:has([role=checkbox])]:pr-0"
+            , class (wrappingClass column.wrapping)
+            , class (alignmentClass column.alignment)
+            ]
+                ++ column.cellAttributes
+
+        content =
+            [ column.cellRenderer row ]
+    in
+    if column.rowHeading then
+        th (attribute "scope" "row" :: attributes) content
+
+    else
+        td attributes content
 
 
 {-| Returns the class for a horizontal alignment.
@@ -230,3 +361,15 @@ alignmentClass alignment =
 
         Right ->
             "text-right"
+
+
+{-| Returns the class for a cell wrapping policy.
+-}
+wrappingClass : Wrapping -> String
+wrappingClass wrapping =
+    case wrapping of
+        NoWrap ->
+            "whitespace-nowrap"
+
+        Wrap ->
+            "whitespace-normal"
