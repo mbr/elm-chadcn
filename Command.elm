@@ -97,8 +97,6 @@ type Item msg
 -}
 type CommandKey
     = Activate
-    | FocusFirst
-    | FocusLast
     | FocusNext
     | FocusPrevious
 
@@ -500,12 +498,6 @@ handleKey key config ((Model highlighted) as model) =
                 |> Maybe.map (\itemId -> selectItem itemId config model)
                 |> Maybe.withDefault ( model, Cmd.none )
 
-        FocusFirst ->
-            ( Model (List.head ids), Cmd.none )
-
-        FocusLast ->
-            ( Model (List.head (List.reverse ids)), Cmd.none )
-
         FocusNext ->
             ( Model (adjacentItem False ids highlighted), Cmd.none )
 
@@ -614,12 +606,6 @@ inputKeydown translate =
 
                         "ArrowUp" ->
                             keyboardEvent (translate (PressedKey FocusPrevious))
-
-                        "Home" ->
-                            keyboardEvent (translate (PressedKey FocusFirst))
-
-                        "End" ->
-                            keyboardEvent (translate (PressedKey FocusLast))
 
                         "Enter" ->
                             keyboardEvent (translate (PressedKey Activate))
