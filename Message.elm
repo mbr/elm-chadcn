@@ -17,6 +17,9 @@ module ChadCn.Message exposing
 Ports the shadcn Base UI message at commit `4baadbc6517070ae8f8feb2c97037adc2b305544`
 using the Nova style.
 
+This presentation set primarily targets human conversation. AI response, reasoning,
+source, and tool presentation belongs in dedicated AI components.
+
 -}
 
 import Html exposing (Attribute, Html, div)
