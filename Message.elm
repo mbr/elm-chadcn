@@ -1,0 +1,156 @@
+module ChadCn.Message exposing
+    ( Alignment(..)
+    , Config
+    , avatar
+    , content
+    , footer
+    , group
+    , header
+    , new
+    , view
+    , withAlignment
+    , withAttributes
+    )
+
+{-| Provides reusable message layout components intended for extraction into a standalone package.
+
+Ports the shadcn Base UI message at commit `4baadbc6517070ae8f8feb2c97037adc2b305544`
+using the Nova style.
+
+-}
+
+import Html exposing (Attribute, Html, div)
+import Html.Attributes exposing (attribute, class)
+
+
+{-| Describes a message and its presentation.
+-}
+type Config msg
+    = Config
+        { alignment : Alignment
+        , attributes : List (Attribute msg)
+        , content : List (Html msg)
+        }
+
+
+{-| Describes which side of a conversation contains a message.
+-}
+type Alignment
+    = Start
+    | End
+
+
+{-| Creates a start-aligned message with caller-owned content.
+-}
+new : List (Html msg) -> Config msg
+new messageContent =
+    Config
+        { alignment = Start
+        , attributes = []
+        , content = messageContent
+        }
+
+
+{-| Adds native attributes to the message root.
+-}
+withAttributes : List (Attribute msg) -> Config msg -> Config msg
+withAttributes attributes (Config configuration) =
+    Config { configuration | attributes = configuration.attributes ++ attributes }
+
+
+{-| Sets the message alignment.
+-}
+withAlignment : Alignment -> Config msg -> Config msg
+withAlignment alignment (Config configuration) =
+    Config { configuration | alignment = alignment }
+
+
+{-| Renders a configured message.
+-}
+view : Config msg -> Html msg
+view (Config configuration) =
+    div
+        ([ attribute "data-slot" "message"
+         , attribute "data-align" (alignmentValue configuration.alignment)
+         , class "cn-message group/message relative flex w-full min-w-0 data-[align=end]:flex-row-reverse"
+         ]
+            ++ configuration.attributes
+        )
+        configuration.content
+
+
+{-| Renders a group of consecutive messages.
+-}
+group : List (Attribute msg) -> List (Html msg) -> Html msg
+group attributes messages =
+    div
+        ([ attribute "data-slot" "message-group"
+         , class "cn-message-group flex min-w-0 flex-col"
+         ]
+            ++ attributes
+        )
+        messages
+
+
+{-| Renders a message avatar slot.
+-}
+avatar : List (Attribute msg) -> List (Html msg) -> Html msg
+avatar attributes avatarContent =
+    div
+        ([ attribute "data-slot" "message-avatar"
+         , class "cn-message-avatar flex w-fit shrink-0 items-center justify-center self-end overflow-hidden rounded-full bg-muted"
+         ]
+            ++ attributes
+        )
+        avatarContent
+
+
+{-| Renders the message body column.
+-}
+content : List (Attribute msg) -> List (Html msg) -> Html msg
+content attributes messageContent =
+    div
+        ([ attribute "data-slot" "message-content"
+         , class "cn-message-content flex w-full min-w-0 flex-col wrap-break-word"
+         ]
+            ++ attributes
+        )
+        messageContent
+
+
+{-| Renders content above a message surface.
+-}
+header : List (Attribute msg) -> List (Html msg) -> Html msg
+header attributes headerContent =
+    div
+        ([ attribute "data-slot" "message-header"
+         , class "cn-message-header flex max-w-full min-w-0 items-center"
+         ]
+            ++ attributes
+        )
+        headerContent
+
+
+{-| Renders metadata and actions below a message surface.
+-}
+footer : List (Attribute msg) -> List (Html msg) -> Html msg
+footer attributes footerContent =
+    div
+        ([ attribute "data-slot" "message-footer"
+         , class "cn-message-footer flex max-w-full min-w-0 items-center group-data-[align=end]/message:justify-end"
+         ]
+            ++ attributes
+        )
+        footerContent
+
+
+{-| Returns the HTML data value for a message alignment.
+-}
+alignmentValue : Alignment -> String
+alignmentValue alignment =
+    case alignment of
+        Start ->
+            "start"
+
+        End ->
+            "end"
