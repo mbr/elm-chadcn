@@ -1,32 +1,45 @@
 module ChadCn.Sidebar exposing
     ( Config
     , Group
+    , Item
     , MenuButton
     , MenuButtonSize(..)
     , MenuButtonVariant(..)
+    , State(..)
+    , addConfiguredItem
     , addGroup
     , addItem
+    , isExpanded
     , menu
     , menuItem
     , new
     , newGroup
+    , newItem
     , newMenuButton
+    , toggle
+    , trigger
     , view
     , viewMenuButton
     , withFooter
     , withHeader
+    , withItemActive
+    , withItemIcon
     , withMenuButtonActive
     , withMenuButtonAttributes
     , withMenuButtonSize
+    , withMenuButtonTooltip
     , withMenuButtonVariant
     , withNavigationLabel
+    , withRail
     )
 
-{-| Provides reusable sidebar components intended for extraction into a standalone package.
+{-| Provides reusable shadcn Base UI and Nova-style sidebar components intended for extraction into a standalone package.
 -}
 
-import Html exposing (Attribute, Html, aside, button, div, li, nav, p, text, ul)
-import Html.Attributes exposing (attribute, class, type_)
+import ChadCn.Icon as Icon
+import ChadCn.Tooltip as Tooltip
+import Html exposing (Attribute, Html, aside, button, div, li, nav, p, span, text, ul)
+import Html.Attributes exposing (attribute, class, classList, type_)
 import Html.Events exposing (onClick)
 
 
@@ -38,6 +51,7 @@ type Config msg
         , groups : List (Group msg)
         , header : Maybe (Html msg)
         , navigationLabel : Maybe String
+        , rail : Maybe msg
         }
 
 
@@ -50,7 +64,12 @@ type Group msg
 {-| Describes an interactive sidebar item.
 -}
 type Item msg
-    = Item Bool msg String
+    = Item
+        { active : Bool
+        , icon : Maybe (Html msg)
+        , label : String
+        , onSelect : msg
+        }
 
 
 {-| Describes a sidebar menu button.
@@ -61,6 +80,7 @@ type MenuButton msg
         , attributes : List (Attribute msg)
         , content : List (Html msg)
         , size : MenuButtonSize
+        , tooltip : Maybe ( String, String )
         , variant : MenuButtonVariant
         }
 
@@ -80,6 +100,13 @@ type MenuButtonVariant
     | Outline
 
 
+{-| Describes the persistent desktop sidebar state.
+-}
+type State
+    = Expanded
+    | Collapsed
+
+
 {-| Creates an empty sidebar configuration.
 -}
 new : Config msg
@@ -89,14 +116,50 @@ new =
         , groups = []
         , header = Nothing
         , navigationLabel = Nothing
+        , rail = Nothing
         }
 
 
-{-| Adds custom footer content.
+{-| Creates a sidebar item.
 -}
-withFooter : Html msg -> Config msg -> Config msg
-withFooter footer (Config configuration) =
-    Config { configuration | footer = Just footer }
+newItem : String -> msg -> Item msg
+newItem label onSelect =
+    Item
+        { active = False
+        , icon = Nothing
+        , label = label
+        , onSelect = onSelect
+        }
+
+
+{-| Marks a sidebar item as active.
+-}
+withItemActive : Bool -> Item msg -> Item msg
+withItemActive active (Item configuration) =
+    Item { configuration | active = active }
+
+
+{-| Adds an icon to a sidebar item.
+-}
+withItemIcon : Html msg -> Item msg -> Item msg
+withItemIcon icon (Item configuration) =
+    Item { configuration | icon = Just icon }
+
+
+{-| Adds a configured item to a sidebar group.
+-}
+addConfiguredItem : Item msg -> Group msg -> Group msg
+addConfiguredItem item (Group label items) =
+    Group label (item :: items)
+
+
+{-| Adds a text-only interactive item to a group.
+-}
+addItem : Bool -> msg -> String -> Group msg -> Group msg
+addItem active onSelect label =
+    newItem label onSelect
+        |> withItemActive active
+        |> addConfiguredItem
 
 
 {-| Creates a sidebar menu button with arbitrary content.
@@ -108,6 +171,7 @@ newMenuButton content =
         , attributes = []
         , content = content
         , size = DefaultSize
+        , tooltip = Nothing
         , variant = DefaultVariant
         }
 
@@ -133,6 +197,13 @@ withMenuButtonSize size (MenuButton configuration) =
     MenuButton { configuration | size = size }
 
 
+{-| Adds a tooltip shown while the sidebar is collapsed.
+-}
+withMenuButtonTooltip : String -> String -> MenuButton msg -> MenuButton msg
+withMenuButtonTooltip tooltipId label (MenuButton configuration) =
+    MenuButton { configuration | tooltip = Just ( tooltipId, label ) }
+
+
 {-| Sets a sidebar menu button's appearance.
 -}
 withMenuButtonVariant : MenuButtonVariant -> MenuButton msg -> MenuButton msg
@@ -147,11 +218,25 @@ withHeader sidebarHeader (Config configuration) =
     Config { configuration | header = Just sidebarHeader }
 
 
+{-| Adds custom footer content.
+-}
+withFooter : Html msg -> Config msg -> Config msg
+withFooter footer (Config configuration) =
+    Config { configuration | footer = Just footer }
+
+
 {-| Adds an accessible label to sidebar navigation.
 -}
 withNavigationLabel : String -> Config msg -> Config msg
 withNavigationLabel label (Config configuration) =
     Config { configuration | navigationLabel = Just label }
+
+
+{-| Adds a full-height rail that toggles the sidebar.
+-}
+withRail : msg -> Config msg -> Config msg
+withRail onToggle (Config configuration) =
+    Config { configuration | rail = Just onToggle }
 
 
 {-| Creates an empty labeled group.
@@ -161,13 +246,6 @@ newGroup label =
     Group label []
 
 
-{-| Adds an interactive item to a group.
--}
-addItem : Bool -> msg -> String -> Group msg -> Group msg
-addItem active clickMessage label (Group groupLabel items) =
-    Group groupLabel (Item active clickMessage label :: items)
-
-
 {-| Adds a configured group to the sidebar.
 -}
 addGroup : Group msg -> Config msg -> Config msg
@@ -175,16 +253,63 @@ addGroup group (Config configuration) =
     Config { configuration | groups = group :: configuration.groups }
 
 
+{-| Returns the other desktop sidebar state.
+-}
+toggle : State -> State
+toggle state =
+    case state of
+        Expanded ->
+            Collapsed
+
+        Collapsed ->
+            Expanded
+
+
+{-| Returns whether the desktop sidebar is expanded.
+-}
+isExpanded : State -> Bool
+isExpanded state =
+    state == Expanded
+
+
 {-| Renders a configured sidebar.
 -}
-view : Config msg -> Html msg
-view (Config configuration) =
+view : State -> Config msg -> Html msg
+view state (Config configuration) =
     aside
-        [ class "border-sidebar-border bg-sidebar text-sidebar-foreground border-b md:sticky md:top-0 md:flex md:h-screen md:w-64 md:shrink-0 md:flex-col md:border-r md:border-b-0" ]
+        [ attribute "data-slot" "sidebar"
+        , attribute "data-sidebar" "sidebar"
+        , attribute "data-state" (stateName state)
+        , collapsibleAttribute state
+        , class "border-sidebar-border bg-sidebar text-sidebar-foreground group group/sidebar relative border-b transition-[width] duration-200 ease-linear md:sticky md:top-0 md:flex md:h-screen md:shrink-0 md:flex-col md:border-r md:border-b-0"
+        , classList
+            [ ( "md:w-[var(--sidebar-width)]", state == Expanded )
+            , ( "md:w-[var(--sidebar-width-icon)]", state == Collapsed )
+            ]
+        ]
         (viewHeader configuration.header
-            ++ viewNavigation configuration.navigationLabel configuration.groups
+            ++ viewNavigation state configuration.navigationLabel configuration.groups
             ++ viewFooter configuration.footer
+            ++ viewRail state configuration.rail
         )
+
+
+{-| Renders a button that toggles the sidebar.
+-}
+trigger : msg -> List (Attribute msg) -> Html msg
+trigger onToggle attributes =
+    button
+        ([ attribute "data-slot" "sidebar-trigger"
+         , attribute "aria-label" "Toggle sidebar"
+         , type_ "button"
+         , class "hover:bg-accent hover:text-accent-foreground inline-flex size-8 items-center justify-center rounded-md outline-none focus-visible:ring-2"
+         , onClick onToggle
+         ]
+            ++ attributes
+        )
+        [ Icon.render Icon.PanelLeft
+        , span [ class "sr-only" ] [ text "Toggle sidebar" ]
+        ]
 
 
 {-| Renders optional sidebar footer content.
@@ -251,19 +376,37 @@ menuItem content =
 -}
 viewMenuButton : MenuButton msg -> Html msg
 viewMenuButton (MenuButton configuration) =
-    button
-        ([ attribute "data-slot" "sidebar-menu-button"
-         , attribute "data-sidebar" "menu-button"
-         , attribute "data-size" (menuButtonSizeName configuration.size)
-         , type_ "button"
-         , class "cn-sidebar-menu-button peer/menu-button group/menu-button flex w-full items-center overflow-hidden outline-hidden disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50 [&_svg]:size-4 [&_svg]:shrink-0 [&>span:last-child]:truncate"
-         , class (menuButtonVariantClass configuration.variant)
-         , class (menuButtonSizeClass configuration.size)
-         ]
-            ++ menuButtonActiveAttributes configuration.active
-            ++ configuration.attributes
-        )
-        configuration.content
+    let
+        viewButton extraAttributes =
+            button
+                ([ attribute "data-slot" "sidebar-menu-button"
+                 , attribute "data-sidebar" "menu-button"
+                 , attribute "data-size" (menuButtonSizeName configuration.size)
+                 , type_ "button"
+                 , class "cn-sidebar-menu-button peer/menu-button group/menu-button flex w-full items-center overflow-hidden outline-hidden disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50 [&_svg]:size-4 [&_svg]:shrink-0 [&>span:last-child]:truncate"
+                 , class (menuButtonVariantClass configuration.variant)
+                 , class (menuButtonSizeClass configuration.size)
+                 ]
+                    ++ menuButtonActiveAttributes configuration.active
+                    ++ configuration.attributes
+                    ++ extraAttributes
+                )
+                configuration.content
+    in
+    case configuration.tooltip of
+        Just ( tooltipId, label ) ->
+            let
+                viewLabeledButton attributes =
+                    viewButton (attribute "aria-label" label :: attributes)
+            in
+            Tooltip.new tooltipId viewLabeledButton [ text label ]
+                |> Tooltip.withSide Tooltip.Right
+                |> Tooltip.withContentAttributes
+                    [ class "hidden md:group-data-[collapsible=icon]:block" ]
+                |> Tooltip.view
+
+        Nothing ->
+            viewButton []
 
 
 {-| Returns active-state attributes for a sidebar menu button.
@@ -321,65 +464,152 @@ menuButtonVariantClass variant =
 
 {-| Renders navigation when groups are configured.
 -}
-viewNavigation : Maybe String -> List (Group msg) -> List (Html msg)
-viewNavigation maybeLabel groups =
+viewNavigation : State -> Maybe String -> List (Group msg) -> List (Html msg)
+viewNavigation state maybeLabel groups =
     case groups of
         [] ->
             []
 
         _ ->
             let
-                attributes =
+                navigationAttributes =
+                    [ attribute "data-slot" "sidebar-content"
+                    , attribute "data-sidebar" "content"
+                    , class "flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto p-2 md:group-data-[collapsible=icon]:overflow-visible"
+                    ]
+
+                accessibleAttributes =
                     case maybeLabel of
                         Just label ->
-                            [ attribute "aria-label" label
-                            , class "space-y-6 p-3 md:flex-1 md:overflow-y-auto"
-                            ]
+                            [ attribute "aria-label" label ]
 
                         Nothing ->
-                            [ class "space-y-6 p-3 md:flex-1 md:overflow-y-auto" ]
+                            []
             in
-            [ nav attributes
-                (List.map viewGroup (List.reverse groups))
+            [ nav (navigationAttributes ++ accessibleAttributes)
+                (List.indexedMap (viewGroup state) (List.reverse groups))
             ]
 
 
 {-| Renders a configured sidebar group.
 -}
-viewGroup : Group msg -> Html msg
-viewGroup (Group label items) =
-    div [ class "space-y-1" ]
-        (p [ class "px-2 pb-1 text-xs font-medium tracking-wide text-muted-foreground uppercase" ]
+viewGroup : State -> Int -> Group msg -> Html msg
+viewGroup state groupIndex (Group label items) =
+    div
+        [ attribute "data-slot" "sidebar-group"
+        , attribute "data-sidebar" "group"
+        , class "relative flex w-full min-w-0 flex-col"
+        ]
+        [ p
+            [ attribute "data-slot" "sidebar-group-label"
+            , attribute "data-sidebar" "group-label"
+            , class "h-8 px-2 text-xs leading-8 font-medium tracking-wide text-muted-foreground uppercase transition-[margin,opacity] md:group-data-[collapsible=icon]:-mt-8 md:group-data-[collapsible=icon]:opacity-0"
+            ]
             [ text label ]
-            :: List.map viewItem (List.reverse items)
-        )
+        , menu
+            (List.indexedMap
+                (viewItem state groupIndex)
+                (List.reverse items)
+            )
+        ]
 
 
 {-| Renders a configured sidebar item.
 -}
-viewItem : Item msg -> Html msg
-viewItem (Item active clickMessage label) =
+viewItem : State -> Int -> Int -> Item msg -> Html msg
+viewItem state groupIndex itemIndex (Item configuration) =
     let
+        tooltipId =
+            "sidebar-item-tooltip-"
+                ++ String.fromInt groupIndex
+                ++ "-"
+                ++ String.fromInt itemIndex
+
         stateAttributes =
-            if active then
-                [ attribute "aria-current" "page" ]
+            if configuration.active then
+                [ attribute "aria-current" "page"
+                , attribute "data-active" "true"
+                ]
 
             else
                 []
 
-        stateClasses =
-            if active then
-                "bg-sidebar-accent text-sidebar-accent-foreground font-medium"
-
-            else
-                "text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
+        viewButton tooltipAttributes =
+            button
+                ([ type_ "button"
+                 , attribute "aria-label" configuration.label
+                 , onClick configuration.onSelect
+                 , attribute "data-slot" "sidebar-menu-button"
+                 , attribute "data-sidebar" "menu-button"
+                 , class "cn-sidebar-menu-button cn-sidebar-menu-button-size-default flex w-full items-center overflow-hidden outline-hidden [&_svg]:size-4 [&_svg]:shrink-0"
+                 ]
+                    ++ stateAttributes
+                    ++ tooltipAttributes
+                )
+                (Maybe.withDefault (text "") configuration.icon
+                    :: [ span
+                            [ classList
+                                [ ( "md:hidden", state == Collapsed ) ]
+                            ]
+                            [ text configuration.label ]
+                       ]
+                )
     in
-    button
-        ([ type_ "button"
-         , onClick clickMessage
-         , class "block w-full cursor-pointer rounded-md px-2 py-2 text-left text-sm transition-colors"
-         , class stateClasses
-         ]
-            ++ stateAttributes
+    menuItem
+        [ Tooltip.new tooltipId viewButton [ text configuration.label ]
+            |> Tooltip.withSide Tooltip.Right
+            |> Tooltip.withContentAttributes
+                [ class "hidden md:group-data-[collapsible=icon]:block" ]
+            |> Tooltip.view
+        ]
+
+
+{-| Renders the optional sidebar rail.
+-}
+viewRail : State -> Maybe msg -> List (Html msg)
+viewRail state maybeOnToggle =
+    case maybeOnToggle of
+        Just onToggle ->
+            [ button
+                [ attribute "data-slot" "sidebar-rail"
+                , attribute "aria-label" "Toggle sidebar"
+                , attribute "title" "Toggle sidebar"
+                , type_ "button"
+                , onClick onToggle
+                , class "hover:after:bg-sidebar-border absolute inset-y-0 right-0 z-20 hidden w-4 translate-x-1/2 transition-all ease-linear after:absolute after:inset-y-0 after:left-1/2 after:w-px md:block"
+                , classList
+                    [ ( "cursor-w-resize", state == Expanded )
+                    , ( "cursor-e-resize", state == Collapsed )
+                    ]
+                ]
+                []
+            ]
+
+        Nothing ->
+            []
+
+
+{-| Returns the sidebar collapsible-state attribute.
+-}
+collapsibleAttribute : State -> Attribute msg
+collapsibleAttribute state =
+    attribute "data-collapsible"
+        (case state of
+            Expanded ->
+                ""
+
+            Collapsed ->
+                "icon"
         )
-        [ text label ]
+
+
+{-| Returns the sidebar state attribute.
+-}
+stateName : State -> String
+stateName state =
+    case state of
+        Expanded ->
+            "expanded"
+
+        Collapsed ->
+            "collapsed"
