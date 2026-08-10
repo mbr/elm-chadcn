@@ -6,9 +6,10 @@ UI registry with the Nova style.
 
 ## Status
 
-This repository currently distributes source files for Git subtree consumption.
-It is not an Elm package and intentionally has no `elm.json`. Elm applications
-cannot install private Git repositories as package dependencies.
+This is an interim source distribution for Git subtree consumption. The goal is
+to turn it into a standard Elm package and publish it through the official Elm
+package registry. Until then, it intentionally has no `elm.json`; Elm
+applications cannot install private Git repositories as package dependencies.
 
 The repository root represents the `ChadCn` module directory: `Button.elm`
 declares `ChadCn.Button`, `Extra/Toolbar.elm` declares
@@ -28,37 +29,61 @@ The repository contains:
 - Higher-level action button, responsive tabs, and toolbar compositions under
   `ChadCn.Extra`
 
-## Using the subtree
+## Use
 
-Place the repository at a path matching its module namespace. For an application
-with `src` as an Elm source directory:
-
-```console
-git subtree add \
-  --prefix=src/ChadCn \
-  git@github.com:mbr/elm-chadcn.git \
-  main \
-  --squash
-```
-
-Pull later changes with:
+Place the subtree beneath an Elm source directory at a path ending in
+`ChadCn`; for example, `src/ChadCn` when `src` is in `source-directories`:
 
 ```console
-git subtree pull \
-  --prefix=src/ChadCn \
-  git@github.com:mbr/elm-chadcn.git \
-  main \
-  --squash
+git remote add elm-chadcn git@github.com:mbr/elm-chadcn.git
+git subtree add --prefix=src/ChadCn elm-chadcn main --squash
 ```
 
-The modules use only the official `elm/browser`, `elm/html`, `elm/json`, and
-`elm/svg` packages in addition to `elm/core`.
+The modules depend on `elm/browser`, `elm/core`, `elm/html`, `elm/json`, and
+`elm/svg`. Import components through the `ChadCn` namespace:
 
-## Styling
+```elm
+import ChadCn.Button as Button
+import Html exposing (text)
 
-Components emit Tailwind CSS utility classes, semantic theme classes, and
-`cn-*` component hooks. Consumers must ensure Tailwind scans the subtree and
-must provide the corresponding semantic tokens and component-layer rules.
+
+saveButton =
+    Button.new [ text "Save" ]
+        |> Button.withVariant Button.Default
+        |> Button.withOnClick Save
+        |> Button.view
+```
+
+Stateless components generally expose `new`, `withX`, and `view`. Stateful
+components additionally expose opaque models, messages, update functions, and
+subscriptions where needed.
+
+### Styling
+
+Components emit Tailwind utilities, semantic theme classes, and `cn-*` hooks.
+Ensure Tailwind scans the subtree; for Tailwind CSS v4, for example:
+
+```css
+@import "tailwindcss";
+@source "../src";
+```
+
+The repository does not yet include semantic theme tokens or component-layer
+rules for the `cn-*` hooks. The consuming stylesheet must provide them.
+
+### Update and contribute
+
+Pull updates using the same prefix and squash mode:
+
+```console
+git subtree pull --prefix=src/ChadCn elm-chadcn main --squash
+```
+
+Changes committed beneath the prefix can be pushed back with:
+
+```console
+git subtree push --prefix=src/ChadCn elm-chadcn main
+```
 
 ## Development
 
@@ -70,8 +95,8 @@ elm-format --yes *.elm Extra/*.elm
 ```
 
 There is currently no standalone build or interaction test harness. Package
-metadata and independent checks can be added when the library is prepared for
-release through the official Elm package registry.
+metadata and independent checks will be added as part of preparing the library
+for publication.
 
 ## License
 
