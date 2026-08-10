@@ -32,6 +32,7 @@ typed projection over the upstream structural primitives.
 -}
 
 import Extras.Html
+import Extras.Html.Attributes
 import Html exposing (Attribute, Html, caption, div, table, tbody, td, th, thead, tr)
 import Html.Attributes exposing (attribute, class)
 import Maybe.Extra
@@ -315,13 +316,7 @@ viewRowAttributes : List (Attribute msg) -> Bool -> List (Attribute msg)
 viewRowAttributes attributes isLast =
     [ attribute "data-slot" "table-row"
     , class "border-b transition-colors hover:bg-muted/50 has-aria-expanded:bg-muted/50 data-[state=selected]:bg-muted"
-    , class
-        (if isLast then
-            "border-0"
-
-         else
-            ""
-        )
+    , Extras.Html.Attributes.when isLast (class "border-0")
     ]
         ++ attributes
 

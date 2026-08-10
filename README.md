@@ -41,8 +41,8 @@ git subtree add --prefix=src/ChadCn elm-chadcn main --squash
 ```
 
 The modules depend on `elm/browser`, `elm/core`, `elm/html`, `elm/json`,
-`elm/svg`, `elm-community/maybe-extra`, and `mbr/elm-extras`. Import components
-through the `ChadCn` namespace:
+`elm/svg`, `elm-community/maybe-extra`, and `mbr/elm-extras` 2.2.0 or newer.
+Import components through the `ChadCn` namespace:
 
 ```elm
 import ChadCn.Button as Button

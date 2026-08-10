@@ -32,6 +32,7 @@ module ChadCn.Command exposing
 
 import ChadCn.Dialog as Dialog
 import ChadCn.Icon as Icon
+import Extras.Html.Attributes
 import Html exposing (Attribute, Html, div, span)
 import Html.Attributes exposing (attribute, autocomplete, class, id, placeholder, style, tabindex, value)
 import Html.Events
@@ -452,18 +453,11 @@ viewItem (Model highlighted) configuration (Item itemConfiguration) =
                         , Html.Events.onMouseEnter (configuration.translate (Highlighted itemConfiguration.id))
                         ]
                    )
-                ++ (if selected then
-                        [ attribute "data-selected" "true" ]
-
-                    else
-                        []
-                   )
-                ++ (if itemConfiguration.checked then
-                        [ attribute "data-checked" "true" ]
-
-                    else
-                        []
-                   )
+                ++ [ Extras.Html.Attributes.when selected
+                        (attribute "data-selected" "true")
+                   , Extras.Html.Attributes.when itemConfiguration.checked
+                        (attribute "data-checked" "true")
+                   ]
     in
     div
         (itemConfiguration.attributes

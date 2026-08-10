@@ -17,6 +17,7 @@ Ports the shadcn Base UI textarea using the Nova style.
 
 -}
 
+import Extras.Html.Attributes
 import Html exposing (Attribute, Html, textarea)
 import Html.Attributes exposing (attribute, class, disabled, placeholder, value)
 import Html.Events exposing (onInput)
@@ -109,6 +110,8 @@ view (Config configuration) =
         ([ attribute "data-slot" "textarea"
          , class "cn-textarea border-input dark:bg-input/30 focus-visible:border-ring focus-visible:ring-ring/50 aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive dark:aria-invalid:border-destructive/50 disabled:bg-input/50 dark:disabled:bg-input/80 rounded-lg border bg-transparent px-2.5 py-2 text-base transition-colors focus-visible:ring-3 aria-invalid:ring-3 md:text-sm flex field-sizing-content min-h-16 w-full outline-none placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-50"
          , disabled configuration.disabled
+         , Extras.Html.Attributes.when configuration.invalid
+            (attribute "aria-invalid" "true")
          ]
             ++ Maybe.Extra.values
                 [ Maybe.map (attribute "aria-label") configuration.ariaLabel
@@ -116,18 +119,6 @@ view (Config configuration) =
                 , Maybe.map placeholder configuration.placeholder
                 , Maybe.map value configuration.value
                 ]
-            ++ invalidAttributes configuration.invalid
             ++ configuration.attributes
         )
-        []
-
-
-{-| Returns attributes for an invalid textarea.
--}
-invalidAttributes : Bool -> List (Attribute msg)
-invalidAttributes invalid =
-    if invalid then
-        [ attribute "aria-invalid" "true" ]
-
-    else
         []

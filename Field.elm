@@ -11,6 +11,7 @@ module ChadCn.Field exposing
 {-| Provides a reusable field component intended for extraction into a standalone package.
 -}
 
+import Extras.Html.Attributes
 import Html exposing (Attribute, Html, div)
 import Html.Attributes exposing (attribute, class)
 
@@ -77,22 +78,12 @@ view (Config configuration) =
          , attribute "role" "group"
          , class "cn-field data-[invalid=true]:text-destructive gap-2 group/field flex w-full"
          , class (orientationClasses configuration.orientation)
+         , Extras.Html.Attributes.when configuration.invalid
+            (attribute "data-invalid" "true")
          ]
-            ++ invalidAttributes configuration.invalid
             ++ configuration.attributes
         )
         configuration.content
-
-
-{-| Returns attributes for an invalid field.
--}
-invalidAttributes : Bool -> List (Attribute msg)
-invalidAttributes invalid =
-    if invalid then
-        [ attribute "data-invalid" "true" ]
-
-    else
-        []
 
 
 {-| Returns the data attribute value for an orientation.

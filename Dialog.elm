@@ -28,6 +28,7 @@ import Browser.Dom as Dom
 import Browser.Events
 import ChadCn.Button as Button
 import ChadCn.Icon as Icon
+import Extras.Html
 import Html exposing (Attribute, Html, div, h2, p, span)
 import Html.Attributes exposing (attribute, class, classList, id, tabindex)
 import Html.Events
@@ -260,12 +261,7 @@ view (Model state) ((Config configuration) as config) =
         [ attribute "data-slot" "dialog"
         , class "contents"
         ]
-        (if state.open then
-            [ viewPortal state config ]
-
-         else
-            []
-        )
+        [ Extras.Html.when state.open (viewPortal state config) ]
 
 
 {-| Renders a Nova-style dialog footer.
@@ -322,8 +318,9 @@ viewPopup state (Config configuration) =
          , viewHeader state configuration
          ]
             ++ configuration.content
-            ++ viewCloseButton configuration state.id
-            ++ [ focusSentinel configuration.translate FocusedEnd ]
+            ++ [ viewCloseButton configuration state.id
+               , focusSentinel configuration.translate FocusedEnd
+               ]
         )
 
 
@@ -369,27 +366,23 @@ viewHeader state configuration =
 viewCloseButton :
     { config | showCloseButton : Bool, translate : Msg -> msg }
     -> String
-    -> List (Html msg)
+    -> Html msg
 viewCloseButton configuration dialogId =
-    if configuration.showCloseButton then
-        [ Button.new
-            [ Icon.render Icon.X
-            , span [ class "sr-only" ] [ Html.text "Close" ]
-            ]
-            |> Button.withAttributes
-                [ id (closeButtonId dialogId)
-                , attribute "data-slot" "dialog-close"
-                , attribute "aria-label" "Close"
-                , class "cn-dialog-close absolute top-2 right-2"
-                ]
-            |> Button.withOnClick (configuration.translate CloseRequested)
-            |> Button.withSize Button.SmallIcon
-            |> Button.withVariant Button.Ghost
-            |> Button.view
+    Button.new
+        [ Icon.render Icon.X
+        , span [ class "sr-only" ] [ Html.text "Close" ]
         ]
-
-    else
-        []
+        |> Button.withAttributes
+            [ id (closeButtonId dialogId)
+            , attribute "data-slot" "dialog-close"
+            , attribute "aria-label" "Close"
+            , class "cn-dialog-close absolute top-2 right-2"
+            ]
+        |> Button.withOnClick (configuration.translate CloseRequested)
+        |> Button.withSize Button.SmallIcon
+        |> Button.withVariant Button.Ghost
+        |> Button.view
+        |> Extras.Html.when configuration.showCloseButton
 
 
 {-| Renders an invisible focus-loop boundary.

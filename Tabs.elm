@@ -27,6 +27,7 @@ module ChadCn.Tabs exposing
 -}
 
 import Browser.Dom as Dom
+import Extras.Html.Attributes
 import Html exposing (Attribute, Html, button, div)
 import Html.Attributes exposing (attribute, class, disabled, hidden, id, tabindex, type_)
 import Html.Events
@@ -327,10 +328,11 @@ viewTrigger state (Config configuration) indexed =
          , class triggerClasses
          , Html.Events.onClick (configuration.translate (Selected tab.value))
          , navigationAttribute configuration.translate configuration.orientation indexed.index
+         , Extras.Html.Attributes.when tab.disabled
+            (attribute "data-disabled" "")
          ]
             ++ panelReferenceAttributes state.id indexed.index tab.panel
             ++ activeAttributes active
-            ++ disabledAttributes tab.disabled
             ++ tab.attributes
         )
         tab.label
@@ -544,17 +546,6 @@ activeAttributes active =
 
     else
         [ attribute "data-inactive" "" ]
-
-
-{-| Returns the Base UI disabled data attribute when needed.
--}
-disabledAttributes : Bool -> List (Attribute msg)
-disabledAttributes isDisabled =
-    if isDisabled then
-        [ attribute "data-disabled" "" ]
-
-    else
-        []
 
 
 {-| Returns the Base UI orientation marker.

@@ -37,6 +37,8 @@ module ChadCn.DropdownMenu exposing
 
 import Browser.Dom as Dom
 import Browser.Events
+import Extras.Html
+import Extras.Html.Attributes
 import Html exposing (Attribute, Html, div, span)
 import Html.Attributes exposing (attribute, class, id, style, tabindex)
 import Html.Events
@@ -467,14 +469,9 @@ view (Model state) ((Config configuration) as config) =
         , Html.Events.stopPropagationOn "mousedown"
             (Decode.succeed ( configuration.translate StoppedPropagation, True ))
         ]
-        (configuration.trigger (triggerAttributes configuration.translate state)
-            :: (if state.open then
-                    [ viewPortal state config ]
-
-                else
-                    []
-               )
-        )
+        [ configuration.trigger (triggerAttributes configuration.translate state)
+        , Extras.Html.when state.open (viewPortal state config)
+        ]
 
 
 {-| Returns attributes supplied to the composed trigger.
@@ -488,15 +485,11 @@ triggerAttributes translate state =
     , attribute "aria-controls" (contentId state.id)
     , Html.Events.onClick (translate PressedTrigger)
     , triggerKeydown translate
+    , Extras.Html.Attributes.when state.open
+        (attribute "data-open" "")
+    , Extras.Html.Attributes.when state.open
+        (attribute "data-popup-open" "")
     ]
-        ++ (if state.open then
-                [ attribute "data-open" ""
-                , attribute "data-popup-open" ""
-                ]
-
-            else
-                []
-           )
 
 
 {-| Decodes keyboard commands on the trigger.
@@ -706,21 +699,15 @@ viewEntry context renderState entry =
                         { context | groupLabelId = Just groupLabelId }
                         { renderState | groupIndex = renderState.groupIndex + 1 }
                         entries
-
-                labelAttributes =
-                    if List.any isLabel entries then
-                        [ attribute "aria-labelledby" groupLabelId ]
-
-                    else
-                        []
             in
             ( div
                 (attributes
                     ++ [ id groupId
                        , attribute "data-slot" "dropdown-menu-group"
                        , attribute "role" "group"
+                       , Extras.Html.Attributes.when (List.any isLabel entries)
+                            (attribute "aria-labelledby" groupLabelId)
                        ]
-                    ++ labelAttributes
                 )
                 children
             , nextState
@@ -778,12 +765,9 @@ viewItem : ViewContext msg -> Int -> Item msg -> Html msg
 viewItem context index (Item configuration) =
     let
         stateAttributes =
-            (if context.highlighted == Just index then
-                [ attribute "data-highlighted" "" ]
-
-             else
-                []
-            )
+            [ Extras.Html.Attributes.when (context.highlighted == Just index)
+                (attribute "data-highlighted" "")
+            ]
                 ++ (if configuration.disabled then
                         [ attribute "data-disabled" ""
                         , attribute "aria-disabled" "true"
@@ -795,12 +779,9 @@ viewItem context index (Item configuration) =
                         , Html.Events.onMouseEnter (context.translate (Hovered index))
                         ]
                    )
-                ++ (if configuration.inset then
-                        [ attribute "data-inset" "" ]
-
-                    else
-                        []
-                   )
+                ++ [ Extras.Html.Attributes.when configuration.inset
+                        (attribute "data-inset" "")
+                   ]
     in
     div
         (configuration.attributes

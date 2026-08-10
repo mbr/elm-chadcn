@@ -43,6 +43,8 @@ module ChadCn.Select exposing
 import Browser.Dom as Dom
 import Browser.Events
 import ChadCn.Icon as Icon
+import Extras.Html
+import Extras.Html.Attributes
 import Html exposing (Attribute, Html, button, div, span, text)
 import Html.Attributes exposing (attribute, class, disabled, id, style, tabindex, type_)
 import Html.Events
@@ -568,14 +570,9 @@ view (Model state) ((Config configuration) as config) =
         , Html.Events.stopPropagationOn "mousedown"
             (Decode.succeed ( configuration.translate StoppedPropagation, True ))
         ]
-        (viewTrigger state configuration
-            :: (if state.open then
-                    [ viewPortal state config ]
-
-                else
-                    []
-               )
-        )
+        [ viewTrigger state configuration
+        , Extras.Html.when state.open (viewPortal state config)
+        ]
 
 
 {-| Renders the select trigger.
@@ -602,10 +599,14 @@ viewTrigger state configuration =
          , class "cn-select-trigger border-input data-placeholder:text-muted-foreground dark:bg-input/30 dark:hover:bg-input/50 focus-visible:border-ring focus-visible:ring-ring/50 aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive dark:aria-invalid:border-destructive/50 gap-1.5 rounded-lg border bg-transparent py-2 pr-2 pl-2.5 text-sm transition-colors select-none focus-visible:ring-3 aria-invalid:ring-3 data-[size=default]:h-8 data-[size=sm]:h-7 data-[size=sm]:rounded-[min(var(--radius-md),10px)] *:data-[slot=select-value]:gap-1.5 [&_svg:not([class*='size-'])]:size-4 flex w-fit items-center justify-between whitespace-nowrap outline-none disabled:cursor-not-allowed disabled:opacity-50 *:data-[slot=select-value]:line-clamp-1 *:data-[slot=select-value]:flex *:data-[slot=select-value]:items-center [&_svg]:pointer-events-none [&_svg]:shrink-0"
          , Html.Events.onClick (configuration.translate PressedTrigger)
          , triggerKeydown configuration.translate
+         , Extras.Html.Attributes.when state.open
+            (attribute "data-open" "")
+         , Extras.Html.Attributes.when state.open
+            (attribute "data-popup-open" "")
+         , Extras.Html.Attributes.when placeholderVisible
+            (attribute "data-placeholder" "")
          ]
             ++ ariaLabelAttributes configuration.ariaLabel
-            ++ openAttributes state.open
-            ++ placeholderAttributes placeholderVisible
             ++ configuration.triggerAttributes
         )
         [ viewValue configuration.placeholder selectedItem
@@ -730,10 +731,10 @@ viewPopup state (Config configuration) actualSide =
                     (Decode.succeed (configuration.translate RequestedViewportMeasurement))
                ]
         )
-        (viewScrollUp state configuration.translate
-            ++ [ viewListbox state configuration ]
-            ++ viewScrollDown state configuration.translate
-        )
+        [ viewScrollUp state configuration.translate
+        , viewListbox state configuration
+        , viewScrollDown state configuration.translate
+        ]
 
 
 {-| Renders all select entries inside their listbox.
@@ -848,13 +849,6 @@ viewEntry context renderState entry =
                         { context | groupLabelId = Just groupLabelId }
                         { renderState | groupIndex = renderState.groupIndex + 1 }
                         entries
-
-                labelAttributes =
-                    if List.any isLabel entries then
-                        [ attribute "aria-labelledby" groupLabelId ]
-
-                    else
-                        []
             in
             ( div
                 (attributes
@@ -862,8 +856,9 @@ viewEntry context renderState entry =
                        , attribute "data-slot" "select-group"
                        , attribute "role" "group"
                        , class "cn-select-group scroll-my-1 p-1"
+                       , Extras.Html.Attributes.when (List.any isLabel entries)
+                            (attribute "aria-labelledby" groupLabelId)
                        ]
-                    ++ labelAttributes
                 )
                 children
             , nextState
@@ -924,12 +919,9 @@ viewItem context index (Item configuration) =
             context.selected == Just configuration.value
 
         stateAttributes =
-            (if context.highlighted == Just index then
-                [ attribute "data-highlighted" "" ]
-
-             else
-                []
-            )
+            [ Extras.Html.Attributes.when (context.highlighted == Just index)
+                (attribute "data-highlighted" "")
+            ]
                 ++ (if configuration.disabled then
                         [ attribute "data-disabled" ""
                         , attribute "aria-disabled" "true"
@@ -963,50 +955,38 @@ viewItem context index (Item configuration) =
             [ attribute "data-slot" "select-item-indicator"
             , class "cn-select-item-indicator pointer-events-none absolute right-2 flex size-4 items-center justify-center"
             ]
-            (if isSelected then
-                [ Icon.renderWith
-                    [ SvgAttributes.class "cn-select-item-indicator-icon pointer-events-none" ]
-                    Icon.Check
-                ]
-
-             else
-                []
-            )
+            [ Icon.renderWith
+                [ SvgAttributes.class "cn-select-item-indicator-icon pointer-events-none" ]
+                Icon.Check
+                |> Extras.Html.when isSelected
+            ]
         ]
 
 
 {-| Renders the upward scroll control when content exists above the viewport.
 -}
-viewScrollUp : State -> (Msg -> msg) -> List (Html msg)
+viewScrollUp : State -> (Msg -> msg) -> Html msg
 viewScrollUp state translate =
-    if canScrollUp state.viewport then
-        [ div
-            [ attribute "data-slot" "select-scroll-up-button"
-            , class "cn-select-scroll-up-button bg-popover z-10 flex cursor-default items-center justify-center py-1 [&_svg:not([class*='size-'])]:size-4 sticky top-0 w-full"
-            , Html.Events.onClick (translate (PressedScrollButton ScrollUp))
-            ]
-            [ Icon.render Icon.ChevronUp ]
+    div
+        [ attribute "data-slot" "select-scroll-up-button"
+        , class "cn-select-scroll-up-button bg-popover z-10 flex cursor-default items-center justify-center py-1 [&_svg:not([class*='size-'])]:size-4 sticky top-0 w-full"
+        , Html.Events.onClick (translate (PressedScrollButton ScrollUp))
         ]
-
-    else
-        []
+        [ Icon.render Icon.ChevronUp ]
+        |> Extras.Html.when (canScrollUp state.viewport)
 
 
 {-| Renders the downward scroll control when content exists below the viewport.
 -}
-viewScrollDown : State -> (Msg -> msg) -> List (Html msg)
+viewScrollDown : State -> (Msg -> msg) -> Html msg
 viewScrollDown state translate =
-    if canScrollDown state.viewport then
-        [ div
-            [ attribute "data-slot" "select-scroll-down-button"
-            , class "cn-select-scroll-down-button bg-popover z-10 flex cursor-default items-center justify-center py-1 [&_svg:not([class*='size-'])]:size-4 sticky bottom-0 w-full"
-            , Html.Events.onClick (translate (PressedScrollButton ScrollDown))
-            ]
-            [ Icon.render Icon.ChevronDown ]
+    div
+        [ attribute "data-slot" "select-scroll-down-button"
+        , class "cn-select-scroll-down-button bg-popover z-10 flex cursor-default items-center justify-center py-1 [&_svg:not([class*='size-'])]:size-4 sticky bottom-0 w-full"
+        , Html.Events.onClick (translate (PressedScrollButton ScrollDown))
         ]
-
-    else
-        []
+        [ Icon.render Icon.ChevronDown ]
+        |> Extras.Html.when (canScrollDown state.viewport)
 
 
 {-| Applies a keyboard action within the listbox.
@@ -1609,30 +1589,6 @@ sizeName size =
 ariaLabelAttributes : Maybe String -> List (Attribute msg)
 ariaLabelAttributes =
     Maybe.map (attribute "aria-label") >> Maybe.Extra.toList
-
-
-{-| Marks the trigger when its placeholder is visible.
--}
-placeholderAttributes : Bool -> List (Attribute msg)
-placeholderAttributes placeholderVisible =
-    if placeholderVisible then
-        [ attribute "data-placeholder" "" ]
-
-    else
-        []
-
-
-{-| Marks the trigger while its popup is open.
--}
-openAttributes : Bool -> List (Attribute msg)
-openAttributes open =
-    if open then
-        [ attribute "data-open" ""
-        , attribute "data-popup-open" ""
-        ]
-
-    else
-        []
 
 
 {-| Adds the active descendant to an open listbox.
