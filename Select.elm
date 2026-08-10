@@ -715,6 +715,7 @@ positionerAttributes configuration state maybePlacement actualSide =
 -}
 viewPopup : State -> Config msg -> Side -> Html msg
 viewPopup state (Config configuration) actualSide =
+    -- TODO: Restore the removed popup entry animation without external CSS.
     div
         (configuration.contentAttributes
             ++ [ id (contentId state.id)
@@ -723,7 +724,7 @@ viewPopup state (Config configuration) actualSide =
                , attribute "data-open" ""
                , attribute "data-align" (alignName configuration.align)
                , attribute "data-side" (sideName actualSide)
-               , class "cn-select-content bg-popover text-popover-foreground ring-foreground/10 min-w-36 rounded-lg shadow-md ring-1 duration-100 cn-select-content-logical cn-menu-target cn-menu-translucent animate-none! bg-popover/70 before:pointer-events-none before:absolute before:inset-0 before:-z-1 before:rounded-[inherit] before:backdrop-blur-2xl before:backdrop-saturate-150 **:data-[slot$=-item]:focus:bg-foreground/10 **:data-[slot$=-item]:data-highlighted:bg-foreground/10 **:data-[slot$=-separator]:bg-foreground/5 **:data-[slot$=-trigger]:focus:bg-foreground/10 **:data-[slot$=-trigger]:aria-expanded:bg-foreground/10! **:data-[variant=destructive]:focus:bg-foreground/10! **:data-[variant=destructive]:text-accent-foreground! **:data-[variant=destructive]:**:text-accent-foreground! relative isolate z-50 max-h-(--available-height) w-(--anchor-width) origin-(--transform-origin) overflow-x-hidden overflow-y-auto data-[align-trigger=true]:animate-none outline-none"
+               , class "cn-select-content bg-popover text-popover-foreground ring-foreground/10 min-w-36 rounded-lg shadow-md ring-1 cn-select-content-logical cn-menu-target cn-menu-translucent bg-popover/70 before:pointer-events-none before:absolute before:inset-0 before:-z-1 before:rounded-[inherit] before:backdrop-blur-2xl before:backdrop-saturate-150 **:data-[slot$=-item]:focus:bg-foreground/10 **:data-[slot$=-item]:data-highlighted:bg-foreground/10 **:data-[slot$=-separator]:bg-foreground/5 **:data-[slot$=-trigger]:focus:bg-foreground/10 **:data-[slot$=-trigger]:aria-expanded:bg-foreground/10! **:data-[variant=destructive]:focus:bg-foreground/10! **:data-[variant=destructive]:text-accent-foreground! **:data-[variant=destructive]:**:text-accent-foreground! relative isolate z-50 max-h-(--available-height) w-(--anchor-width) origin-(--transform-origin) overflow-x-hidden overflow-y-auto outline-none"
                , Html.Events.on "scroll"
                     (Decode.succeed (configuration.translate RequestedViewportMeasurement))
                ]

@@ -284,6 +284,7 @@ footer attributes content =
 -}
 viewPortal : State -> Config msg -> Html msg
 viewPortal state ((Config configuration) as config) =
+    -- TODO: Restore the removed overlay and content entry animations without external CSS.
     div
         [ attribute "data-slot" "dialog-portal"
         , class "contents"
@@ -291,7 +292,7 @@ viewPortal state ((Config configuration) as config) =
         [ div
             [ attribute "data-slot" "dialog-overlay"
             , attribute "data-open" ""
-            , class "cn-dialog-overlay bg-black/10 duration-100 supports-backdrop-filter:backdrop-blur-xs fixed inset-0 isolate z-50"
+            , class "cn-dialog-overlay bg-black/10 supports-backdrop-filter:backdrop-blur-xs fixed inset-0 isolate z-50"
             , Html.Events.onMouseDown (configuration.translate CloseRequested)
             ]
             []
@@ -310,7 +311,7 @@ viewPopup state (Config configuration) =
          , attribute "aria-labelledby" (titleId state.id)
          , attribute "aria-modal" "true"
          , attribute "role" "dialog"
-         , class "cn-dialog-content bg-popover text-popover-foreground ring-foreground/10 rounded-xl p-4 text-sm ring-1 duration-100 fixed top-1/2 left-1/2 z-50 grid w-full max-w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 gap-4 outline-none sm:max-w-sm"
+         , class "cn-dialog-content bg-popover text-popover-foreground ring-foreground/10 rounded-xl p-4 text-sm ring-1 fixed top-1/2 left-1/2 z-50 grid w-full max-w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 gap-4 outline-none sm:max-w-sm"
          , tabindex -1
          ]
             ++ descriptionAttributes configuration.description state.id
