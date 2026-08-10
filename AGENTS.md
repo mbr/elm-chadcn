@@ -10,9 +10,8 @@
 - There is intentionally no `elm.json`, package structure, independent build
   harness, or parent `ChadCn.elm` module. Do not add these without an explicit
   request.
-- The Tailwind theme and component-layer CSS still live in the consuming
-  application. Do not imply that this repository is independently styled or
-  buildable until those assets are extracted.
+- This repository does not currently include its Tailwind theme or
+  component-layer CSS. Do not imply that it is independently styled.
 
 ## Scope
 
@@ -73,7 +72,7 @@
   elm-format --yes *.elm Extra/*.elm
   ```
 
-- Build and interaction validation must currently run in a consuming application
-  because this repository has no standalone Elm project.
+- Validate builds and interactions through an integration project until a
+  standalone harness exists.
 - When synchronizing with a consumer, use explicit Git subtree operations and
   verify that only the intended `ChadCn` prefix changed.

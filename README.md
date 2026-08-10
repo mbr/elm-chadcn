@@ -6,10 +6,9 @@ UI registry with the Nova style.
 
 ## Status
 
-This repository is a source-only extraction from a larger application. It is
-not currently an Elm package and intentionally has no `elm.json`. Elm
-applications cannot install private Git repositories as package dependencies,
-so the source is consumed through Git subtree for now.
+This repository currently distributes source files for Git subtree consumption.
+It is not an Elm package and intentionally has no `elm.json`. Elm applications
+cannot install private Git repositories as package dependencies.
 
 The repository root represents the `ChadCn` module directory: `Button.elm`
 declares `ChadCn.Button`, `Extra/Toolbar.elm` declares
@@ -61,10 +60,6 @@ Components emit Tailwind CSS utility classes, semantic theme classes, and
 `cn-*` component hooks. Consumers must ensure Tailwind scans the subtree and
 must provide the corresponding semantic tokens and component-layer rules.
 
-Those shared styles have not yet been extracted from the originating
-application, so this repository is not independently styled or buildable today.
-This is intentional for the initial, source-only extraction.
-
 ## Development
 
 Validate and format all modules with:
@@ -74,6 +69,6 @@ elm-format --validate *.elm Extra/*.elm
 elm-format --yes *.elm Extra/*.elm
 ```
 
-Compilation and interaction checks currently run in the consuming application.
-A standalone build harness and package metadata can be added when the library is
-prepared for release through the official Elm package registry.
+There is currently no standalone build or interaction test harness. Package
+metadata and independent checks can be added when the library is prepared for
+release through the official Elm package registry.
