@@ -72,3 +72,12 @@ elm-format --yes *.elm Extra/*.elm
 There is currently no standalone build or interaction test harness. Package
 metadata and independent checks can be added when the library is prepared for
 release through the official Elm package registry.
+
+## License
+
+elm-chadcn is distributed under the [MIT license](LICENSE). It incorporates
+material from shadcn/ui, Base UI, and Lucide under compatible permissive
+licenses; see [the third-party notices](THIRD_PARTY_NOTICES.md).
+
+This is an independent project and is not affiliated with or endorsed by those
+projects.

@@ -56,6 +56,15 @@
 - Preserve `data-slot`, ARIA, keyboard, focus-management, and disabled-state
   behavior when changing markup.
 
+## Licensing
+
+- The project is distributed under the MIT license in `LICENSE`.
+- Preserve all notices in `THIRD_PARTY_NOTICES.md` when copying, generating, or
+  replacing third-party material.
+- `ChadCn.Icon` contains Lucide 0.474.0 SVG geometry covered by the retained ISC
+  notice.
+- Record the source, version, and license of newly incorporated material.
+
 ## Workflow
 
 - Keep changes confined to this repository unless the task explicitly includes
