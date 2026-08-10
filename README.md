@@ -69,8 +69,32 @@ Ensure Tailwind scans the subtree; for Tailwind CSS v4, for example:
 @source "../src";
 ```
 
-The repository does not include semantic theme token definitions. The consuming
-stylesheet must define those tokens before the components are fully styled.
+The repository follows the [shadcn theme convention](https://ui.shadcn.com/docs/theming)
+but does not provide concrete theme values. A consuming stylesheet must provide
+the following configuration:
+
+- Register class-based dark mode with
+  `@custom-variant dark (&:is(.dark *));`.
+- Under `@theme inline`, map the semantic colors `background`, `foreground`,
+  `card`, `card-foreground`, `popover`, `popover-foreground`, `primary`,
+  `primary-foreground`, `secondary`, `secondary-foreground`, `muted`,
+  `muted-foreground`, `accent`, `accent-foreground`, `destructive`, `border`,
+  `input`, `ring`, `sidebar`, `sidebar-foreground`, `sidebar-accent`,
+  `sidebar-accent-foreground`, `sidebar-border`, and `sidebar-ring`. Each mapping
+  has the form `--color-primary: var(--primary);`.
+- Define those source color variables under both `:root` and `.dark`.
+- Define `--radius` and expose `--radius-sm` through `--radius-4xl` under
+  `@theme inline`, following the shadcn radius scale.
+- Define the `--font-heading` Tailwind theme token. Components otherwise inherit
+  the consumer's normal font configuration.
+- Define `--sidebar-width` and `--sidebar-width-icon` for `ChadCn.Sidebar`.
+- Apply the conventional base styles `border-border outline-ring/50` to `*` and
+  `bg-background text-foreground` to `body`.
+
+The full conventional shadcn scaffold additionally defines `chart-1` through
+`chart-5`, plus `sidebar-primary` and `sidebar-primary-foreground`. Current
+ChadCn components do not consume those tokens, but defining them keeps a theme
+compatible with the wider shadcn ecosystem.
 
 ### Update and contribute
 
