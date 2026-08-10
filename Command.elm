@@ -367,7 +367,7 @@ viewList model (Config configuration) =
         ([ id (listId configuration.id)
          , attribute "data-slot" "command-list"
          , attribute "role" "listbox"
-         , class "no-scrollbar max-h-72 scroll-py-1 overflow-x-hidden overflow-y-auto outline-none"
+         , class "scrollbar-none max-h-72 scroll-py-1 overflow-x-hidden overflow-y-auto outline-none"
          , tabindex -1
          ]
             ++ configuration.listAttributes

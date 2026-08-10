@@ -10,8 +10,9 @@
 - There is intentionally no `elm.json`, package structure, independent build
   harness, or parent `ChadCn.elm` module. Do not add these without an explicit
   request.
-- This repository does not currently include its Tailwind theme or
-  component-layer CSS. Do not imply that it is independently styled.
+- This repository does not include its Tailwind theme or semantic design
+  tokens. `utilities.css` provides reusable behavioral utilities; do not imply
+  that the repository is independently styled.
 
 ## Scope
 

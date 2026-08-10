@@ -66,11 +66,14 @@ Ensure Tailwind scans the subtree; for Tailwind CSS v4, for example:
 
 ```css
 @import "tailwindcss";
+@import "../src/ChadCn/utilities.css";
 @source "../src";
 ```
 
-The repository does not yet include semantic theme tokens or component-layer
-rules for the `cn-*` hooks. The consuming stylesheet must provide them.
+`utilities.css` supplies shared behavior that cannot be represented by Tailwind
+classes alone. The repository does not include semantic theme tokens or
+component-layer rules for the `cn-*` hooks; the consuming stylesheet must
+provide them.
 
 ### Update and contribute
 
