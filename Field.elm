@@ -75,7 +75,7 @@ view (Config configuration) =
         ([ attribute "data-orientation" (orientationName configuration.orientation)
          , attribute "data-slot" "field"
          , attribute "role" "group"
-         , class "cn-field group/field flex w-full"
+         , class "cn-field data-[invalid=true]:text-destructive gap-2 group/field flex w-full"
          , class (orientationClasses configuration.orientation)
          ]
             ++ invalidAttributes configuration.invalid

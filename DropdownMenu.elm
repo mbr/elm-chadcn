@@ -311,7 +311,7 @@ shortcut : List (Attribute msg) -> List (Html msg) -> Html msg
 shortcut attributes content =
     span
         ([ attribute "data-slot" "dropdown-menu-shortcut"
-         , class "cn-dropdown-menu-shortcut"
+         , class "cn-dropdown-menu-shortcut text-muted-foreground group-focus/dropdown-menu-item:text-accent-foreground ml-auto text-xs tracking-widest"
          ]
             ++ attributes
         )
@@ -613,7 +613,7 @@ viewPopup state (Config configuration) actualSide =
                , attribute "aria-labelledby" (triggerId state.id)
                , attribute "role" "menu"
                , tabindex -1
-               , class "cn-dropdown-menu-content cn-dropdown-menu-content-logical cn-menu-target cn-menu-translucent z-50 max-h-(--available-height) w-(--anchor-width) origin-(--transform-origin) overflow-x-hidden overflow-y-auto outline-none"
+               , class "cn-dropdown-menu-content ring-foreground/10 bg-popover text-popover-foreground min-w-32 rounded-lg p-1 shadow-md ring-1 duration-100 cn-dropdown-menu-content-logical cn-menu-target cn-menu-translucent animate-none! relative bg-popover/70 before:pointer-events-none before:absolute before:inset-0 before:-z-1 before:rounded-[inherit] before:backdrop-blur-2xl before:backdrop-saturate-150 **:data-[slot$=-item]:focus:bg-foreground/10 **:data-[slot$=-item]:data-highlighted:bg-foreground/10 **:data-[slot$=-separator]:bg-foreground/5 **:data-[slot$=-trigger]:focus:bg-foreground/10 **:data-[slot$=-trigger]:aria-expanded:bg-foreground/10! **:data-[variant=destructive]:focus:bg-foreground/10! **:data-[variant=destructive]:text-accent-foreground! **:data-[variant=destructive]:**:text-accent-foreground! z-50 max-h-(--available-height) w-(--anchor-width) origin-(--transform-origin) overflow-x-hidden overflow-y-auto outline-none"
                , menuKeydown configuration.translate
                ]
         )
@@ -734,7 +734,7 @@ viewEntry context renderState entry =
             ( div
                 (attributes
                     ++ [ attribute "data-slot" "dropdown-menu-label"
-                       , class "cn-dropdown-menu-label"
+                       , class "cn-dropdown-menu-label text-muted-foreground px-1.5 py-1 text-xs font-medium data-inset:pl-7"
                        ]
                     ++ Maybe.withDefault [] (Maybe.map (\labelId -> [ id labelId ]) context.groupLabelId)
                 )
@@ -748,7 +748,7 @@ viewEntry context renderState entry =
                     ++ [ attribute "data-slot" "dropdown-menu-separator"
                        , attribute "aria-orientation" "horizontal"
                        , attribute "role" "separator"
-                       , class "cn-dropdown-menu-separator"
+                       , class "cn-dropdown-menu-separator bg-border -mx-1 my-1 h-px"
                        ]
                 )
                 []
@@ -806,7 +806,7 @@ viewItem context index (Item configuration) =
                , attribute "aria-label" configuration.label
                , attribute "role" "menuitem"
                , tabindex -1
-               , class "cn-dropdown-menu-item group/dropdown-menu-item relative flex cursor-default items-center outline-hidden select-none data-disabled:pointer-events-none data-disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0"
+               , class "cn-dropdown-menu-item focus:bg-accent focus:text-accent-foreground data-[variant=destructive]:text-destructive data-[variant=destructive]:focus:bg-destructive/10 dark:data-[variant=destructive]:focus:bg-destructive/20 data-[variant=destructive]:focus:text-destructive data-[variant=destructive]:*:[svg]:text-destructive not-data-[variant=destructive]:focus:**:text-accent-foreground gap-1.5 rounded-md px-1.5 py-1 text-sm data-inset:pl-7 [&_svg:not([class*='size-'])]:size-4 group/dropdown-menu-item relative flex cursor-default items-center outline-hidden select-none data-disabled:pointer-events-none data-disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0"
                ]
             ++ stateAttributes
         )

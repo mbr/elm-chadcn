@@ -295,7 +295,7 @@ viewPortal ((Config configuration) as config) =
         ]
         [ div
             [ attribute "data-slot" "alert-dialog-overlay"
-            , class "cn-alert-dialog-overlay fixed inset-0 isolate z-50"
+            , class "cn-alert-dialog-overlay bg-black/10 supports-backdrop-filter:backdrop-blur-xs fixed inset-0 isolate z-50"
             ]
             []
         , viewPopup configuration.id config
@@ -313,7 +313,7 @@ viewPopup dialogId (Config configuration) =
          , attribute "aria-labelledby" (titleId dialogId)
          , attribute "aria-modal" "true"
          , attribute "role" "alertdialog"
-         , class "cn-alert-dialog-content group/alert-dialog-content fixed top-1/2 left-1/2 z-50 grid w-full -translate-x-1/2 -translate-y-1/2 outline-none"
+         , class "cn-alert-dialog-content bg-popover text-popover-foreground ring-foreground/10 gap-4 rounded-xl p-4 ring-1 data-[size=default]:max-w-xs data-[size=sm]:max-w-xs data-[size=default]:sm:max-w-sm group/alert-dialog-content fixed top-1/2 left-1/2 z-50 grid w-full -translate-x-1/2 -translate-y-1/2 outline-none"
          , tabindex -1
          ]
             ++ descriptionAttributes configuration.description dialogId
@@ -335,13 +335,13 @@ viewHeader : String -> { config | description : Maybe (List (Html msg)), media :
 viewHeader dialogId configuration =
     div
         [ attribute "data-slot" "alert-dialog-header"
-        , class "cn-alert-dialog-header"
+        , class "cn-alert-dialog-header grid grid-rows-[auto_1fr] place-items-center gap-1.5 text-center has-data-[slot=alert-dialog-media]:grid-rows-[auto_auto_1fr] has-data-[slot=alert-dialog-media]:gap-x-4 sm:group-data-[size=default]/alert-dialog-content:place-items-start sm:group-data-[size=default]/alert-dialog-content:text-left sm:group-data-[size=default]/alert-dialog-content:has-data-[slot=alert-dialog-media]:grid-rows-[auto_1fr]"
         ]
         (viewMedia configuration.media
             ++ [ h2
                     [ id (titleId dialogId)
                     , attribute "data-slot" "alert-dialog-title"
-                    , class "cn-alert-dialog-title cn-font-heading"
+                    , class "cn-alert-dialog-title text-base font-medium sm:group-data-[size=default]/alert-dialog-content:group-has-data-[slot=alert-dialog-media]/alert-dialog-content:col-start-2 cn-font-heading font-heading"
                     ]
                     configuration.title
                ]
@@ -357,7 +357,7 @@ viewMedia media =
         Just content ->
             [ div
                 [ attribute "data-slot" "alert-dialog-media"
-                , class "cn-alert-dialog-media"
+                , class "cn-alert-dialog-media bg-muted mb-2 inline-flex size-10 items-center justify-center rounded-md sm:group-data-[size=default]/alert-dialog-content:row-span-2 *:[svg:not([class*='size-'])]:size-6"
                 ]
                 content
             ]
@@ -375,7 +375,7 @@ viewDescription dialogId description =
             [ p
                 [ id (descriptionId dialogId)
                 , attribute "data-slot" "alert-dialog-description"
-                , class "cn-alert-dialog-description"
+                , class "cn-alert-dialog-description text-muted-foreground *:[a]:hover:text-foreground text-sm text-balance md:text-pretty *:[a]:underline *:[a]:underline-offset-3"
                 ]
                 content
             ]
@@ -390,7 +390,7 @@ viewFooter : String -> { config | action : Maybe (Action msg), cancelAttributes 
 viewFooter dialogId configuration =
     div
         [ attribute "data-slot" "alert-dialog-footer"
-        , class "cn-alert-dialog-footer flex flex-col-reverse gap-2 group-data-[size=sm]/alert-dialog-content:grid group-data-[size=sm]/alert-dialog-content:grid-cols-2 sm:flex-row sm:justify-end"
+        , class "cn-alert-dialog-footer bg-muted/50 -mx-4 -mb-4 rounded-b-xl border-t p-4 flex flex-col-reverse gap-2 group-data-[size=sm]/alert-dialog-content:grid group-data-[size=sm]/alert-dialog-content:grid-cols-2 sm:flex-row sm:justify-end"
         ]
         (viewCancel dialogId configuration
             :: viewAction dialogId configuration.action

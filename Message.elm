@@ -75,7 +75,7 @@ view (Config configuration) =
     div
         ([ attribute "data-slot" "message"
          , attribute "data-align" (alignmentValue configuration.alignment)
-         , class "cn-message group/message relative flex w-full min-w-0 data-[align=end]:flex-row-reverse"
+         , class "cn-message gap-2 text-sm group/message relative flex w-full min-w-0 data-[align=end]:flex-row-reverse"
          ]
             ++ configuration.attributes
         )
@@ -88,7 +88,7 @@ group : List (Attribute msg) -> List (Html msg) -> Html msg
 group attributes messages =
     div
         ([ attribute "data-slot" "message-group"
-         , class "cn-message-group flex min-w-0 flex-col"
+         , class "cn-message-group gap-2 flex min-w-0 flex-col"
          ]
             ++ attributes
         )
@@ -101,7 +101,7 @@ avatar : List (Attribute msg) -> List (Html msg) -> Html msg
 avatar attributes avatarContent =
     div
         ([ attribute "data-slot" "message-avatar"
-         , class "cn-message-avatar flex w-fit shrink-0 items-center justify-center self-end overflow-hidden rounded-full bg-muted"
+         , class "cn-message-avatar min-w-8 group-has-data-[slot=message-footer]/message:-translate-y-8 flex w-fit shrink-0 items-center justify-center self-end overflow-hidden rounded-full bg-muted"
          ]
             ++ attributes
         )
@@ -114,7 +114,7 @@ content : List (Attribute msg) -> List (Html msg) -> Html msg
 content attributes messageContent =
     div
         ([ attribute "data-slot" "message-content"
-         , class "cn-message-content flex w-full min-w-0 flex-col wrap-break-word"
+         , class "cn-message-content gap-2.5 group-data-[align=end]/message:*:data-slot:self-end flex w-full min-w-0 flex-col wrap-break-word"
          ]
             ++ attributes
         )
@@ -127,7 +127,7 @@ header : List (Attribute msg) -> List (Html msg) -> Html msg
 header attributes headerContent =
     div
         ([ attribute "data-slot" "message-header"
-         , class "cn-message-header flex max-w-full min-w-0 items-center"
+         , class "cn-message-header px-3 text-xs font-medium text-muted-foreground group-has-data-[variant=ghost]/message:px-0 flex max-w-full min-w-0 items-center"
          ]
             ++ attributes
         )
@@ -140,7 +140,7 @@ footer : List (Attribute msg) -> List (Html msg) -> Html msg
 footer attributes footerContent =
     div
         ([ attribute "data-slot" "message-footer"
-         , class "cn-message-footer flex max-w-full min-w-0 items-center group-data-[align=end]/message:justify-end"
+         , class "cn-message-footer px-3 text-xs font-medium text-muted-foreground group-has-data-[variant=ghost]/message:px-0 flex max-w-full min-w-0 items-center group-data-[align=end]/message:justify-end"
          ]
             ++ attributes
         )
