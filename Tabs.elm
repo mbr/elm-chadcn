@@ -27,6 +27,7 @@ module ChadCn.Tabs exposing
 -}
 
 import Browser.Dom as Dom
+import Extras.String
 import Html exposing (Attribute, Html, button, div)
 import Html.Attributes exposing (attribute, class, disabled, hidden, id, tabindex, type_)
 import Html.Attributes.Extra
@@ -314,7 +315,7 @@ viewTrigger state (Config configuration) indexed =
         ([ attribute "data-slot" "tabs-trigger"
          , attribute "data-orientation" (orientationName configuration.orientation)
          , attribute "role" "tab"
-         , attribute "aria-selected" (boolString active)
+         , attribute "aria-selected" (Extras.String.fromBoolLowercase active)
          , id (triggerId state.id indexed.index)
          , tabindex
             (if active then
@@ -610,14 +611,3 @@ triggerId tabsId index =
 panelId : String -> Int -> String
 panelId tabsId index =
     tabsId ++ "-panel-" ++ String.fromInt index
-
-
-{-| Serializes a Boolean for ARIA attributes.
--}
-boolString : Bool -> String
-boolString value =
-    if value then
-        "true"
-
-    else
-        "false"

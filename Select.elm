@@ -43,6 +43,7 @@ module ChadCn.Select exposing
 import Browser.Dom as Dom
 import Browser.Events
 import ChadCn.Icon as Icon
+import Extras.String
 import Html exposing (Attribute, Html, button, div, span, text)
 import Html.Attributes exposing (attribute, class, disabled, id, style, tabindex, type_)
 import Html.Attributes.Extra
@@ -590,7 +591,7 @@ viewTrigger state configuration =
         ([ id (triggerId state.id)
          , attribute "data-slot" "select-trigger"
          , attribute "data-size" (sizeName configuration.size)
-         , attribute "aria-expanded" (boolString state.open)
+         , attribute "aria-expanded" (Extras.String.fromBoolLowercase state.open)
          , attribute "aria-haspopup" "listbox"
          , attribute "aria-controls" (contentId state.id)
          , attribute "role" "combobox"
@@ -939,7 +940,7 @@ viewItem context index (Item configuration) =
             ++ [ id (itemId context.selectId index)
                , attribute "data-slot" "select-item"
                , attribute "aria-label" configuration.label
-               , attribute "aria-selected" (boolString isSelected)
+               , attribute "aria-selected" (Extras.String.fromBoolLowercase isSelected)
                , attribute "role" "option"
                , tabindex -1
                , class "cn-select-item focus:bg-accent focus:text-accent-foreground not-data-[variant=destructive]:focus:**:text-accent-foreground gap-1.5 rounded-md py-1 pr-8 pl-1.5 text-sm [&_svg:not([class*='size-'])]:size-4 *:[span]:last:flex *:[span]:last:items-center *:[span]:last:gap-2 relative flex w-full cursor-default items-center outline-hidden select-none data-disabled:pointer-events-none data-disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0"
@@ -1598,17 +1599,6 @@ activeDescendantAttributes state =
     state.highlighted
         |> Maybe.map (itemId state.id >> attribute "aria-activedescendant")
         |> Maybe.Extra.toList
-
-
-{-| Returns a Boolean's ARIA value.
--}
-boolString : Bool -> String
-boolString value =
-    if value then
-        "true"
-
-    else
-        "false"
 
 
 {-| Formats a CSS pixel value.

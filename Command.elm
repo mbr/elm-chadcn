@@ -32,6 +32,7 @@ module ChadCn.Command exposing
 
 import ChadCn.Dialog as Dialog
 import ChadCn.Icon as Icon
+import Extras.String
 import Html exposing (Attribute, Html, div, span)
 import Html.Attributes exposing (attribute, autocomplete, class, id, placeholder, style, tabindex, value)
 import Html.Attributes.Extra
@@ -439,9 +440,9 @@ viewItem (Model highlighted) configuration (Item itemConfiguration) =
             highlighted == Just itemConfiguration.id
 
         stateAttributes =
-            [ attribute "aria-disabled" (boolString itemConfiguration.disabled)
+            [ attribute "aria-disabled" (Extras.String.fromBoolLowercase itemConfiguration.disabled)
             , attribute "aria-label" itemConfiguration.label
-            , attribute "aria-selected" (boolString selected)
+            , attribute "aria-selected" (Extras.String.fromBoolLowercase selected)
             , attribute "role" "option"
             ]
                 ++ (if itemConfiguration.disabled then
@@ -624,17 +625,6 @@ schedule : msg -> Cmd msg
 schedule message =
     Task.succeed message
         |> Task.perform identity
-
-
-{-| Returns an HTML boolean string.
--}
-boolString : Bool -> String
-boolString value =
-    if value then
-        "true"
-
-    else
-        "false"
 
 
 {-| Returns the command input identifier.

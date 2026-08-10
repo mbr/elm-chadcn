@@ -37,6 +37,7 @@ module ChadCn.DropdownMenu exposing
 
 import Browser.Dom as Dom
 import Browser.Events
+import Extras.String
 import Html exposing (Attribute, Html, div, span)
 import Html.Attributes exposing (attribute, class, id, style, tabindex)
 import Html.Attributes.Extra
@@ -481,7 +482,7 @@ triggerAttributes translate state =
     [ id (triggerId state.id)
     , attribute "data-slot" "dropdown-menu-trigger"
     , attribute "aria-haspopup" "menu"
-    , attribute "aria-expanded" (boolString state.open)
+    , attribute "aria-expanded" (Extras.String.fromBoolLowercase state.open)
     , attribute "aria-controls" (contentId state.id)
     , Html.Events.onClick (translate PressedTrigger)
     , triggerKeydown translate
@@ -1301,17 +1302,6 @@ itemVariantName variant =
 
         Destructive ->
             "destructive"
-
-
-{-| Returns a boolean's ARIA value.
--}
-boolString : Bool -> String
-boolString value =
-    if value then
-        "true"
-
-    else
-        "false"
 
 
 {-| Formats a CSS pixel value.
