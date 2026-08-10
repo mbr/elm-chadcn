@@ -47,6 +47,7 @@ import Html exposing (Attribute, Html, button, div, span, text)
 import Html.Attributes exposing (attribute, class, disabled, id, style, tabindex, type_)
 import Html.Events
 import Json.Decode as Decode
+import Maybe.Extra
 import Svg.Attributes as SvgAttributes
 import Task
 
@@ -879,7 +880,10 @@ viewEntry context renderState entry =
                     ++ [ attribute "data-slot" "select-label"
                        , class "cn-select-label text-muted-foreground px-1.5 py-1 text-xs"
                        ]
-                    ++ Maybe.withDefault [] (Maybe.map (\labelId -> [ id labelId ]) context.groupLabelId)
+                    ++ (context.groupLabelId
+                            |> Maybe.map id
+                            |> Maybe.Extra.toList
+                       )
                 )
                 content
             , renderState
@@ -1603,13 +1607,8 @@ sizeName size =
 {-| Adds an accessible trigger label when configured.
 -}
 ariaLabelAttributes : Maybe String -> List (Attribute msg)
-ariaLabelAttributes ariaLabel =
-    case ariaLabel of
-        Just value ->
-            [ attribute "aria-label" value ]
-
-        Nothing ->
-            []
+ariaLabelAttributes =
+    Maybe.map (attribute "aria-label") >> Maybe.Extra.toList
 
 
 {-| Marks the trigger when its placeholder is visible.
@@ -1640,12 +1639,9 @@ openAttributes open =
 -}
 activeDescendantAttributes : State -> List (Attribute msg)
 activeDescendantAttributes state =
-    case state.highlighted of
-        Just index ->
-            [ attribute "aria-activedescendant" (itemId state.id index) ]
-
-        Nothing ->
-            []
+    state.highlighted
+        |> Maybe.map (itemId state.id >> attribute "aria-activedescendant")
+        |> Maybe.Extra.toList
 
 
 {-| Returns a Boolean's ARIA value.

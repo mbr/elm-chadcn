@@ -36,6 +36,7 @@ import Html exposing (Attribute, Html, div, span)
 import Html.Attributes exposing (attribute, autocomplete, class, id, placeholder, style, tabindex, value)
 import Html.Events
 import Json.Decode as Decode
+import Maybe.Extra
 import Svg.Attributes as SvgAttributes
 import Task
 
@@ -331,8 +332,14 @@ viewInput (Model highlighted) (Config configuration) =
                  , Html.Events.onInput configuration.onInput
                  , value configuration.inputValue
                  ]
-                    ++ activeDescendantAttributes configuration.id highlighted
-                    ++ placeholderAttributes configuration.inputPlaceholder
+                    ++ Maybe.Extra.values
+                        [ Maybe.map
+                            (itemDomId configuration.id
+                                >> attribute "aria-activedescendant"
+                            )
+                            highlighted
+                        , Maybe.map placeholder configuration.inputPlaceholder
+                        ]
                     ++ configuration.inputAttributes
                 )
                 []
@@ -348,15 +355,6 @@ viewInput (Model highlighted) (Config configuration) =
                 ]
             ]
         ]
-
-
-{-| Returns an optional input placeholder attribute.
--}
-placeholderAttributes : Maybe String -> List (Attribute msg)
-placeholderAttributes configuredPlaceholder =
-    configuredPlaceholder
-        |> Maybe.map (\inputPlaceholder -> [ placeholder inputPlaceholder ])
-        |> Maybe.withDefault []
 
 
 {-| Renders the scrollable command list.
@@ -625,15 +623,6 @@ keyboardEvent message =
         , preventDefault = True
         , stopPropagation = True
         }
-
-
-{-| Returns an active-descendant attribute when an item is highlighted.
--}
-activeDescendantAttributes : String -> Maybe String -> List (Attribute msg)
-activeDescendantAttributes componentId highlighted =
-    highlighted
-        |> Maybe.map (\itemId -> [ attribute "aria-activedescendant" (itemDomId componentId itemId) ])
-        |> Maybe.withDefault []
 
 
 {-| Routes a message through the Elm runtime.

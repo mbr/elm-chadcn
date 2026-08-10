@@ -21,6 +21,7 @@ module ChadCn.Input exposing
 import Html exposing (Attribute, Html)
 import Html.Attributes exposing (attribute, autocomplete, class, disabled, placeholder, type_, value)
 import Html.Events exposing (onInput)
+import Maybe.Extra
 
 
 {-| Describes an input and its behavior.
@@ -156,13 +157,15 @@ view (Config configuration) =
          , class (baseClasses configuration.presentation)
          , disabled configuration.disabled
          ]
-            ++ ariaLabelAttributes configuration.ariaLabel
-            ++ autocompleteAttributes configuration.autocomplete
-            ++ inputTypeAttributes configuration.inputType
+            ++ Maybe.Extra.values
+                [ Maybe.map (attribute "aria-label") configuration.ariaLabel
+                , Maybe.map autocomplete configuration.autocomplete
+                , Maybe.map (inputTypeName >> type_) configuration.inputType
+                , Maybe.map onInput configuration.onInput
+                , Maybe.map placeholder configuration.placeholder
+                , Maybe.map value configuration.value
+                ]
             ++ invalidAttributes configuration.invalid
-            ++ onInputAttributes configuration.onInput
-            ++ placeholderAttributes configuration.placeholder
-            ++ valueAttributes configuration.value
             ++ configuration.attributes
         )
         []
@@ -180,30 +183,6 @@ baseClasses presentation =
             "cn-input dark:bg-input/30 border-input focus-visible:border-ring focus-visible:ring-ring/50 aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive dark:aria-invalid:border-destructive/50 disabled:bg-input/50 dark:disabled:bg-input/80 h-8 rounded-lg border bg-transparent px-2.5 py-1 text-base transition-colors file:h-6 file:text-sm file:font-medium focus-visible:ring-3 aria-invalid:ring-3 md:text-sm cn-input-group-input rounded-none border-0 shadow-none ring-0 focus-visible:ring-0 disabled:bg-transparent aria-invalid:ring-0 dark:bg-transparent dark:disabled:bg-transparent w-full min-w-0 flex-1 outline-none file:inline-flex file:border-0 file:bg-transparent file:text-foreground placeholder:text-muted-foreground disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50"
 
 
-{-| Returns attributes for an optional accessible label.
--}
-ariaLabelAttributes : Maybe String -> List (Attribute msg)
-ariaLabelAttributes ariaLabel =
-    case ariaLabel of
-        Just label ->
-            [ attribute "aria-label" label ]
-
-        Nothing ->
-            []
-
-
-{-| Returns attributes for an optional autocomplete preference.
--}
-autocompleteAttributes : Maybe Bool -> List (Attribute msg)
-autocompleteAttributes shouldAutocomplete =
-    case shouldAutocomplete of
-        Just isEnabled ->
-            [ autocomplete isEnabled ]
-
-        Nothing ->
-            []
-
-
 {-| Returns attributes for an invalid input.
 -}
 invalidAttributes : Bool -> List (Attribute msg)
@@ -213,54 +192,6 @@ invalidAttributes invalid =
 
     else
         []
-
-
-{-| Returns attributes for an optional input message.
--}
-onInputAttributes : Maybe (String -> msg) -> List (Attribute msg)
-onInputAttributes toMessage =
-    case toMessage of
-        Just message ->
-            [ onInput message ]
-
-        Nothing ->
-            []
-
-
-{-| Returns attributes for an optional placeholder.
--}
-placeholderAttributes : Maybe String -> List (Attribute msg)
-placeholderAttributes inputPlaceholder =
-    case inputPlaceholder of
-        Just placeholderValue ->
-            [ placeholder placeholderValue ]
-
-        Nothing ->
-            []
-
-
-{-| Returns attributes for an optional value.
--}
-valueAttributes : Maybe String -> List (Attribute msg)
-valueAttributes inputValue =
-    case inputValue of
-        Just currentValue ->
-            [ value currentValue ]
-
-        Nothing ->
-            []
-
-
-{-| Returns attributes for an optional input type.
--}
-inputTypeAttributes : Maybe InputType -> List (Attribute msg)
-inputTypeAttributes inputType =
-    case inputType of
-        Just configuredType ->
-            [ type_ (inputTypeName configuredType) ]
-
-        Nothing ->
-            []
 
 
 {-| Returns the HTML value for an input type.

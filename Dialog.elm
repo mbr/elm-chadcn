@@ -32,6 +32,7 @@ import Html exposing (Attribute, Html, div, h2, p, span)
 import Html.Attributes exposing (attribute, class, classList, id, tabindex)
 import Html.Events
 import Json.Decode as Decode
+import Maybe.Extra
 import Task
 
 
@@ -350,18 +351,15 @@ viewHeader state configuration =
             ]
             configuration.title
          ]
-            ++ (case configuration.description of
-                    Just description ->
-                        [ p
+            ++ (configuration.description
+                    |> Maybe.map
+                        (p
                             [ id (descriptionId state.id)
                             , attribute "data-slot" "dialog-description"
                             , class "cn-dialog-description text-muted-foreground *:[a]:hover:text-foreground text-sm *:[a]:underline *:[a]:underline-offset-3"
                             ]
-                            description
-                        ]
-
-                    Nothing ->
-                        []
+                        )
+                    |> Maybe.Extra.toList
                )
         )
 
@@ -466,12 +464,9 @@ schedule message =
 -}
 descriptionAttributes : Maybe a -> String -> List (Attribute msg)
 descriptionAttributes description dialogId =
-    case description of
-        Just _ ->
-            [ attribute "aria-describedby" (descriptionId dialogId) ]
-
-        Nothing ->
-            []
+    description
+        |> Maybe.map (always (attribute "aria-describedby" (descriptionId dialogId)))
+        |> Maybe.Extra.toList
 
 
 {-| Returns the dialog popup identifier.

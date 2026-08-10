@@ -31,8 +31,10 @@ typed projection over the upstream structural primitives.
 
 -}
 
-import Html exposing (Attribute, Html, caption, div, table, tbody, td, text, th, thead, tr)
+import Extras.Html
+import Html exposing (Attribute, Html, caption, div, table, tbody, td, th, thead, tr)
 import Html.Attributes exposing (attribute, class)
+import Maybe.Extra
 
 
 {-| Describes the caller-owned rows displayed by a table.
@@ -106,8 +108,8 @@ newColumn =
     Column
         { alignment = Left
         , cellAttributes = []
-        , cellRenderer = always (text "")
-        , heading = text ""
+        , cellRenderer = always Extras.Html.nothing
+        , heading = Extras.Html.nothing
         , headingAttributes = []
         , rowHeading = False
         , wrapping = NoWrap
@@ -243,17 +245,16 @@ view model (Config configuration) =
 -}
 viewCaption : Maybe (Html msg) -> List (Html msg)
 viewCaption maybeCaption =
-    case maybeCaption of
-        Just content ->
-            [ caption
-                [ attribute "data-slot" "table-caption"
-                , class "mt-4 text-sm text-muted-foreground"
-                ]
-                [ content ]
-            ]
-
-        Nothing ->
-            []
+    maybeCaption
+        |> Maybe.map
+            (\content ->
+                caption
+                    [ attribute "data-slot" "table-caption"
+                    , class "mt-4 text-sm text-muted-foreground"
+                    ]
+                    [ content ]
+            )
+        |> Maybe.Extra.toList
 
 
 {-| Renders table headings when columns are configured.

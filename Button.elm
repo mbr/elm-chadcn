@@ -20,6 +20,7 @@ module ChadCn.Button exposing
 import Html exposing (Attribute, Html)
 import Html.Attributes exposing (attribute, class, disabled, type_)
 import Html.Events exposing (onClick)
+import Maybe.Extra
 
 
 {-| Describes a button and its presentation.
@@ -163,13 +164,8 @@ view (Config configuration) =
 {-| Returns attributes for an optional click message.
 -}
 onClickAttributes : Maybe msg -> List (Attribute msg)
-onClickAttributes message =
-    case message of
-        Just clickMessage ->
-            [ onClick clickMessage ]
-
-        Nothing ->
-            []
+onClickAttributes =
+    Maybe.map onClick >> Maybe.Extra.toList
 
 
 {-| Returns attributes for an optional native button type.

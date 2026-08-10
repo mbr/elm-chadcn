@@ -41,6 +41,7 @@ import Html exposing (Attribute, Html, div, span)
 import Html.Attributes exposing (attribute, class, id, style, tabindex)
 import Html.Events
 import Json.Decode as Decode
+import Maybe.Extra
 import Task
 
 
@@ -736,7 +737,10 @@ viewEntry context renderState entry =
                     ++ [ attribute "data-slot" "dropdown-menu-label"
                        , class "cn-dropdown-menu-label text-muted-foreground px-1.5 py-1 text-xs font-medium data-inset:pl-7"
                        ]
-                    ++ Maybe.withDefault [] (Maybe.map (\labelId -> [ id labelId ]) context.groupLabelId)
+                    ++ (context.groupLabelId
+                            |> Maybe.map id
+                            |> Maybe.Extra.toList
+                       )
                 )
                 content
             , renderState

@@ -31,6 +31,7 @@ import Html exposing (Attribute, Html, div, h2, p, text)
 import Html.Attributes exposing (attribute, class, id, tabindex)
 import Html.Events
 import Json.Decode as Decode
+import Maybe.Extra
 import Task
 
 
@@ -353,35 +354,29 @@ viewHeader dialogId configuration =
 -}
 viewMedia : Maybe (List (Html msg)) -> List (Html msg)
 viewMedia media =
-    case media of
-        Just content ->
-            [ div
+    media
+        |> Maybe.map
+            (div
                 [ attribute "data-slot" "alert-dialog-media"
                 , class "cn-alert-dialog-media bg-muted mb-2 inline-flex size-10 items-center justify-center rounded-md sm:group-data-[size=default]/alert-dialog-content:row-span-2 *:[svg:not([class*='size-'])]:size-6"
                 ]
-                content
-            ]
-
-        Nothing ->
-            []
+            )
+        |> Maybe.Extra.toList
 
 
 {-| Renders optional alert dialog supporting text.
 -}
 viewDescription : String -> Maybe (List (Html msg)) -> List (Html msg)
 viewDescription dialogId description =
-    case description of
-        Just content ->
-            [ p
+    description
+        |> Maybe.map
+            (p
                 [ id (descriptionId dialogId)
                 , attribute "data-slot" "alert-dialog-description"
                 , class "cn-alert-dialog-description text-muted-foreground *:[a]:hover:text-foreground text-sm text-balance md:text-pretty *:[a]:underline *:[a]:underline-offset-3"
                 ]
-                content
-            ]
-
-        Nothing ->
-            []
+            )
+        |> Maybe.Extra.toList
 
 
 {-| Renders explicit alert dialog responses.
@@ -418,24 +413,23 @@ viewCancel dialogId configuration =
 -}
 viewAction : String -> Maybe (Action msg) -> List (Html msg)
 viewAction dialogId action =
-    case action of
-        Just (Action configuration) ->
-            [ Button.new configuration.content
-                |> Button.withAttributes
-                    ([ id (actionButtonId dialogId)
-                     , attribute "data-slot" "alert-dialog-action"
-                     , class "cn-alert-dialog-action"
-                     ]
-                        ++ configuration.attributes
-                    )
-                |> Button.withDisabled configuration.disabled
-                |> Button.withOnClick configuration.message
-                |> Button.withVariant configuration.variant
-                |> Button.view
-            ]
-
-        Nothing ->
-            []
+    action
+        |> Maybe.map
+            (\(Action configuration) ->
+                Button.new configuration.content
+                    |> Button.withAttributes
+                        ([ id (actionButtonId dialogId)
+                         , attribute "data-slot" "alert-dialog-action"
+                         , class "cn-alert-dialog-action"
+                         ]
+                            ++ configuration.attributes
+                        )
+                    |> Button.withDisabled configuration.disabled
+                    |> Button.withOnClick configuration.message
+                    |> Button.withVariant configuration.variant
+                    |> Button.view
+            )
+        |> Maybe.Extra.toList
 
 
 {-| Renders an invisible focus-loop boundary.
@@ -489,12 +483,9 @@ schedule message =
 -}
 descriptionAttributes : Maybe a -> String -> List (Attribute msg)
 descriptionAttributes description dialogId =
-    case description of
-        Just _ ->
-            [ attribute "aria-describedby" (descriptionId dialogId) ]
-
-        Nothing ->
-            []
+    description
+        |> Maybe.map (always (attribute "aria-describedby" (descriptionId dialogId)))
+        |> Maybe.Extra.toList
 
 
 {-| Returns the alert dialog size attribute value.

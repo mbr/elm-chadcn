@@ -31,6 +31,7 @@ import Html exposing (Attribute, Html, button, div)
 import Html.Attributes exposing (attribute, class, disabled, hidden, id, tabindex, type_)
 import Html.Events
 import Json.Decode as Decode
+import Maybe.Extra
 import Task
 
 
@@ -529,12 +530,9 @@ schedule message =
 -}
 panelReferenceAttributes : String -> Int -> Maybe content -> List (Attribute msg)
 panelReferenceAttributes tabsId index panel =
-    case panel of
-        Just _ ->
-            [ attribute "aria-controls" (panelId tabsId index) ]
-
-        Nothing ->
-            []
+    panel
+        |> Maybe.map (always (attribute "aria-controls" (panelId tabsId index)))
+        |> Maybe.Extra.toList
 
 
 {-| Returns attributes representing an active or inactive primitive state.

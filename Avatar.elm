@@ -24,6 +24,7 @@ import Html exposing (Attribute, Html, img, span)
 import Html.Attributes exposing (alt, attribute, class, classList, src)
 import Html.Events exposing (on)
 import Json.Decode as Decode
+import Maybe.Extra
 
 
 {-| Describes an avatar and its presentation.
@@ -187,24 +188,23 @@ view model (Config configuration) =
 -}
 viewImage : Model -> { configuration | image : Maybe Image, imageAttributes : List (Attribute msg), translate : Msg -> msg } -> List (Html msg)
 viewImage model configuration =
-    case configuration.image of
-        Nothing ->
-            []
-
-        Just (Image image) ->
-            [ img
-                ([ attribute "data-slot" "avatar-image"
-                 , class "aspect-square size-full rounded-full object-cover"
-                 , classList [ ( "hidden", not (imageIsReady image.source model) ) ]
-                 , alt image.alternativeText
-                 , src image.source
-                 , on "error" (Decode.succeed (configuration.translate (FailedToLoad image.source)))
-                 , on "load" (Decode.succeed (configuration.translate (Loaded image.source)))
-                 ]
-                    ++ configuration.imageAttributes
-                )
-                []
-            ]
+    configuration.image
+        |> Maybe.map
+            (\(Image image) ->
+                img
+                    ([ attribute "data-slot" "avatar-image"
+                     , class "aspect-square size-full rounded-full object-cover"
+                     , classList [ ( "hidden", not (imageIsReady image.source model) ) ]
+                     , alt image.alternativeText
+                     , src image.source
+                     , on "error" (Decode.succeed (configuration.translate (FailedToLoad image.source)))
+                     , on "load" (Decode.succeed (configuration.translate (Loaded image.source)))
+                     ]
+                        ++ configuration.imageAttributes
+                    )
+                    []
+            )
+        |> Maybe.Extra.toList
 
 
 {-| Renders fallback content until the configured image is ready.

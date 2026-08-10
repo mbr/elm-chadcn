@@ -38,9 +38,11 @@ module ChadCn.Sidebar exposing
 
 import ChadCn.Icon as Icon
 import ChadCn.Tooltip as Tooltip
+import Extras.Html
 import Html exposing (Attribute, Html, aside, button, div, li, nav, p, span, text, ul)
 import Html.Attributes exposing (attribute, class, classList, type_)
 import Html.Events exposing (onClick)
+import Maybe.Extra
 
 
 {-| Describes a sidebar and its contents.
@@ -316,36 +318,34 @@ trigger onToggle attributes =
 -}
 viewFooter : Maybe (Html msg) -> List (Html msg)
 viewFooter maybeFooter =
-    case maybeFooter of
-        Just footer ->
-            [ div
-                [ attribute "data-slot" "sidebar-footer"
-                , attribute "data-sidebar" "footer"
-                , class "cn-sidebar-footer gap-2 p-2 flex flex-col"
-                ]
-                [ footer ]
-            ]
-
-        Nothing ->
-            []
+    maybeFooter
+        |> Maybe.map
+            (\footer ->
+                div
+                    [ attribute "data-slot" "sidebar-footer"
+                    , attribute "data-sidebar" "footer"
+                    , class "cn-sidebar-footer gap-2 p-2 flex flex-col"
+                    ]
+                    [ footer ]
+            )
+        |> Maybe.Extra.toList
 
 
 {-| Renders optional sidebar header content.
 -}
 viewHeader : Maybe (Html msg) -> List (Html msg)
 viewHeader maybeHeader =
-    case maybeHeader of
-        Just sidebarHeader ->
-            [ div
-                [ attribute "data-slot" "sidebar-header"
-                , attribute "data-sidebar" "header"
-                , class "cn-sidebar-header gap-2 p-2 flex flex-col"
-                ]
-                [ sidebarHeader ]
-            ]
-
-        Nothing ->
-            []
+    maybeHeader
+        |> Maybe.map
+            (\sidebarHeader ->
+                div
+                    [ attribute "data-slot" "sidebar-header"
+                    , attribute "data-sidebar" "header"
+                    , class "cn-sidebar-header gap-2 p-2 flex flex-col"
+                    ]
+                    [ sidebarHeader ]
+            )
+        |> Maybe.Extra.toList
 
 
 {-| Renders a sidebar menu.
@@ -479,12 +479,9 @@ viewNavigation state maybeLabel groups =
                     ]
 
                 accessibleAttributes =
-                    case maybeLabel of
-                        Just label ->
-                            [ attribute "aria-label" label ]
-
-                        Nothing ->
-                            []
+                    maybeLabel
+                        |> Maybe.map (attribute "aria-label")
+                        |> Maybe.Extra.toList
             in
             [ nav (navigationAttributes ++ accessibleAttributes)
                 (List.indexedMap (viewGroup state) (List.reverse groups))
@@ -546,7 +543,7 @@ viewItem state groupIndex itemIndex (Item configuration) =
                     ++ stateAttributes
                     ++ tooltipAttributes
                 )
-                (Maybe.withDefault (text "") configuration.icon
+                (Maybe.withDefault Extras.Html.nothing configuration.icon
                     :: [ span
                             [ classList
                                 [ ( "md:hidden", state == Collapsed ) ]
@@ -568,25 +565,24 @@ viewItem state groupIndex itemIndex (Item configuration) =
 -}
 viewRail : State -> Maybe msg -> List (Html msg)
 viewRail state maybeOnToggle =
-    case maybeOnToggle of
-        Just onToggle ->
-            [ button
-                [ attribute "data-slot" "sidebar-rail"
-                , attribute "aria-label" "Toggle sidebar"
-                , attribute "title" "Toggle sidebar"
-                , type_ "button"
-                , onClick onToggle
-                , class "hover:after:bg-sidebar-border absolute inset-y-0 right-0 z-20 hidden w-4 translate-x-1/2 transition-all ease-linear after:absolute after:inset-y-0 after:left-1/2 after:w-px md:block"
-                , classList
-                    [ ( "cursor-w-resize", state == Expanded )
-                    , ( "cursor-e-resize", state == Collapsed )
+    maybeOnToggle
+        |> Maybe.map
+            (\onToggle ->
+                button
+                    [ attribute "data-slot" "sidebar-rail"
+                    , attribute "aria-label" "Toggle sidebar"
+                    , attribute "title" "Toggle sidebar"
+                    , type_ "button"
+                    , onClick onToggle
+                    , class "hover:after:bg-sidebar-border absolute inset-y-0 right-0 z-20 hidden w-4 translate-x-1/2 transition-all ease-linear after:absolute after:inset-y-0 after:left-1/2 after:w-px md:block"
+                    , classList
+                        [ ( "cursor-w-resize", state == Expanded )
+                        , ( "cursor-e-resize", state == Collapsed )
+                        ]
                     ]
-                ]
-                []
-            ]
-
-        Nothing ->
-            []
+                    []
+            )
+        |> Maybe.Extra.toList
 
 
 {-| Returns the sidebar collapsible-state attribute.
