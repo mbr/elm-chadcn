@@ -40,8 +40,9 @@ git remote add elm-chadcn git@github.com:mbr/elm-chadcn.git
 git subtree add --prefix=src/ChadCn elm-chadcn main --squash
 ```
 
-The modules depend on `elm/browser`, `elm/core`, `elm/html`, `elm/json`, and
-`elm/svg`. Import components through the `ChadCn` namespace:
+The modules depend on `elm/browser`, `elm/core`, `elm/html`, `elm/json`,
+`elm/svg`, and `elm-community/maybe-extra`. Import components through the
+`ChadCn` namespace:
 
 ```elm
 import ChadCn.Button as Button
