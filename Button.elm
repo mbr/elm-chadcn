@@ -19,8 +19,8 @@ module ChadCn.Button exposing
 
 import Html exposing (Attribute, Html)
 import Html.Attributes exposing (attribute, class, disabled, type_)
+import Html.Attributes.Extra
 import Html.Events exposing (onClick)
-import Maybe.Extra
 
 
 {-| Describes a button and its presentation.
@@ -152,32 +152,19 @@ view (Config configuration) =
          , class (variantClasses (configuredVariant configuration.presentation configuration.variant))
          , class (presentationSizeClasses configuration.presentation configuration.size)
          , disabled configuration.disabled
+         , Html.Attributes.Extra.attributeIf
+            (configuration.presentation == InputGroupButton)
+            (attribute "data-size" "xs")
+         , type_
+            (configuration.nativeType
+                |> Maybe.map nativeTypeName
+                |> Maybe.withDefault "button"
+            )
+         , Html.Attributes.Extra.attributeMaybe onClick configuration.onClick
          ]
-            ++ dataSizeAttributes configuration.presentation
-            ++ nativeTypeAttributes configuration.nativeType
-            ++ onClickAttributes configuration.onClick
             ++ configuration.attributes
         )
         configuration.content
-
-
-{-| Returns attributes for an optional click message.
--}
-onClickAttributes : Maybe msg -> List (Attribute msg)
-onClickAttributes =
-    Maybe.map onClick >> Maybe.Extra.toList
-
-
-{-| Returns attributes for an optional native button type.
--}
-nativeTypeAttributes : Maybe NativeType -> List (Attribute msg)
-nativeTypeAttributes nativeType =
-    case nativeType of
-        Just configuredType ->
-            [ type_ (nativeTypeName configuredType) ]
-
-        Nothing ->
-            [ type_ "button" ]
 
 
 {-| Returns the HTML value for a native button type.
@@ -205,18 +192,6 @@ baseClasses presentation =
 
         InputGroupButton ->
             "cn-button focus-visible:border-ring focus-visible:ring-ring/50 aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive dark:aria-invalid:border-destructive/50 rounded-lg border border-transparent bg-clip-padding text-sm font-medium focus-visible:ring-3 aria-invalid:ring-3 active:not-aria-[haspopup]:translate-y-px [&_svg:not([class*='size-'])]:size-4 group/button shrink-0 justify-center whitespace-nowrap transition-all outline-none select-none disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0"
-
-
-{-| Returns data attributes for the rendering context.
--}
-dataSizeAttributes : Presentation -> List (Attribute msg)
-dataSizeAttributes presentation =
-    case presentation of
-        Standalone ->
-            []
-
-        InputGroupButton ->
-            [ attribute "data-size" "xs" ]
 
 
 {-| Returns classes for the rendering context.

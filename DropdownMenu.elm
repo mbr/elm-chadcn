@@ -44,6 +44,7 @@ import Html.Attributes.Extra
 import Html.Events
 import Html.Extra
 import Json.Decode as Decode
+import List.Extra
 import Maybe.Extra
 import Task
 
@@ -822,7 +823,7 @@ handleMenuKey ((Config configuration) as config) key ((Model state) as model) =
             focusBoundary List.head config model
 
         FocusLast ->
-            focusBoundary (List.reverse >> List.head) config model
+            focusBoundary List.Extra.last config model
 
         FocusNext ->
             moveFocus False config model
@@ -845,7 +846,7 @@ openMenu openFocus (Config configuration) (Model state) =
                     List.head indexes
 
                 LastItem ->
-                    indexes |> List.reverse |> List.head
+                    List.Extra.last indexes
 
         focusId =
             highlighted
@@ -884,8 +885,8 @@ close (Model state) =
 selectItem : Config msg -> Int -> Model -> ( Model, Cmd msg )
 selectItem (Config configuration) index ((Model state) as model) =
     indexedItems configuration.content
-        |> List.filter (\indexed -> indexed.index == index && not (itemDisabled indexed.item))
-        |> List.head
+        |> List.Extra.find
+            (\indexed -> indexed.index == index && not (itemDisabled indexed.item))
         |> Maybe.map
             (\indexed ->
                 ( close model

@@ -50,6 +50,7 @@ import Html.Attributes.Extra
 import Html.Events
 import Html.Extra
 import Json.Decode as Decode
+import List.Extra
 import Maybe.Extra
 import Svg.Attributes as SvgAttributes
 import Task
@@ -585,7 +586,7 @@ viewTrigger state configuration =
             selectedItemFor state.selected configuration.content
 
         placeholderVisible =
-            selectedItem == Nothing
+            Maybe.Extra.isNothing selectedItem
     in
     button
         ([ id (triggerId state.id)
@@ -606,8 +607,10 @@ viewTrigger state configuration =
             (attribute "data-popup-open" "")
          , Html.Attributes.Extra.attributeIf placeholderVisible
             (attribute "data-placeholder" "")
+         , Html.Attributes.Extra.attributeMaybe
+            (attribute "aria-label")
+            configuration.ariaLabel
          ]
-            ++ ariaLabelAttributes configuration.ariaLabel
             ++ configuration.triggerAttributes
         )
         [ viewValue configuration.placeholder selectedItem
@@ -755,13 +758,14 @@ viewListbox state configuration =
                 configuration.content
     in
     div
-        ([ attribute "role" "listbox"
-         , attribute "aria-labelledby" (triggerId state.id)
-         , tabindex -1
-         , listKeydown configuration.translate
-         ]
-            ++ activeDescendantAttributes state
-        )
+        [ attribute "role" "listbox"
+        , attribute "aria-labelledby" (triggerId state.id)
+        , tabindex -1
+        , listKeydown configuration.translate
+        , Html.Attributes.Extra.attributeMaybe
+            (itemId state.id >> attribute "aria-activedescendant")
+            state.highlighted
+        ]
         children
 
 
@@ -1013,7 +1017,7 @@ handleListKey ((Config configuration) as config) key ((Model state) as model) =
             focusBoundary List.head config model
 
         FocusLast ->
-            focusBoundary (List.reverse >> List.head) config model
+            focusBoundary List.Extra.last config model
 
         FocusNext ->
             moveFocus False config model
@@ -1044,7 +1048,7 @@ openSelect openFocus (Config configuration) (Model state) =
                             List.head indexes
 
                         SelectedOrLast ->
-                            indexes |> List.reverse |> List.head
+                            List.Extra.last indexes
 
         focusId =
             highlighted
@@ -1085,8 +1089,8 @@ close (Model state) =
 selectItem : Config msg -> Int -> Model -> ( Model, Cmd msg )
 selectItem (Config configuration) index ((Model state) as model) =
     indexedItems configuration.content
-        |> List.filter (\indexed -> indexed.index == index && not (itemDisabled indexed.item))
-        |> List.head
+        |> List.Extra.find
+            (\indexed -> indexed.index == index && not (itemDisabled indexed.item))
         |> Maybe.map
             (\indexed ->
                 let
@@ -1199,33 +1203,29 @@ canScrollDown viewport =
 -}
 selectedItemFor : Maybe String -> List (Entry msg) -> Maybe (Item msg)
 selectedItemFor selectedValue entries =
-    case selectedValue of
-        Just value ->
-            indexedItems entries
-                |> List.filter (\indexed -> itemValue indexed.item == value)
-                |> List.head
-                |> Maybe.map .item
-
-        Nothing ->
-            Nothing
+    selectedValue
+        |> Maybe.andThen
+            (\value ->
+                indexedItems entries
+                    |> List.Extra.find (\indexed -> itemValue indexed.item == value)
+                    |> Maybe.map .item
+            )
 
 
 {-| Returns the selected enabled item's traversal index.
 -}
 selectedIndexFor : Maybe String -> List (Entry msg) -> Maybe Int
 selectedIndexFor selectedValue entries =
-    case selectedValue of
-        Just value ->
-            indexedItems entries
-                |> List.filter
-                    (\indexed ->
-                        itemValue indexed.item == value && not (itemDisabled indexed.item)
-                    )
-                |> List.head
-                |> Maybe.map .index
-
-        Nothing ->
-            Nothing
+    selectedValue
+        |> Maybe.andThen
+            (\value ->
+                indexedItems entries
+                    |> List.Extra.find
+                        (\indexed ->
+                            itemValue indexed.item == value && not (itemDisabled indexed.item)
+                        )
+                    |> Maybe.map .index
+            )
 
 
 {-| Drops values through the first matching value.
@@ -1331,7 +1331,8 @@ focus translate elementId =
 -}
 schedule : msg -> Cmd msg
 schedule message =
-    Task.perform identity (Task.succeed message)
+    Task.succeed message
+        |> Task.perform identity
 
 
 {-| Calculates collision-adjusted popup placement.
@@ -1583,22 +1584,6 @@ sizeName size =
 
         Small ->
             "sm"
-
-
-{-| Adds an accessible trigger label when configured.
--}
-ariaLabelAttributes : Maybe String -> List (Attribute msg)
-ariaLabelAttributes =
-    Maybe.map (attribute "aria-label") >> Maybe.Extra.toList
-
-
-{-| Adds the active descendant to an open listbox.
--}
-activeDescendantAttributes : State -> List (Attribute msg)
-activeDescendantAttributes state =
-    state.highlighted
-        |> Maybe.map (itemId state.id >> attribute "aria-activedescendant")
-        |> Maybe.Extra.toList
 
 
 {-| Formats a CSS pixel value.

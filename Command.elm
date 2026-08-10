@@ -38,6 +38,7 @@ import Html.Attributes exposing (attribute, autocomplete, class, id, placeholder
 import Html.Attributes.Extra
 import Html.Events
 import Json.Decode as Decode
+import List.Extra
 import Svg.Attributes as SvgAttributes
 import Task
 
@@ -502,11 +503,10 @@ handleKey key config ((Model highlighted) as model) =
 selectItem : String -> Config msg -> Model -> ( Model, Cmd msg )
 selectItem itemId config model =
     allItems config
-        |> List.filter
+        |> List.Extra.find
             (\(Item configuration) ->
                 configuration.id == itemId && not configuration.disabled
             )
-        |> List.head
         |> Maybe.map
             (\(Item configuration) ->
                 ( Model (Just itemId), schedule configuration.onSelect )

@@ -33,6 +33,7 @@ import Html.Attributes exposing (attribute, class, disabled, hidden, id, tabinde
 import Html.Attributes.Extra
 import Html.Events
 import Json.Decode as Decode
+import List.Extra
 import Maybe.Extra
 import Task
 
@@ -428,7 +429,7 @@ navigationTarget index navigationKey tabs =
             List.head enabledTabs
 
         Last ->
-            enabledTabs |> List.reverse |> List.head
+            List.Extra.last enabledTabs
 
         Next ->
             adjacentTarget index enabledTabs
@@ -526,7 +527,8 @@ focus translate elementId =
 -}
 schedule : msg -> Cmd msg
 schedule message =
-    Task.perform identity (Task.succeed message)
+    Task.succeed message
+        |> Task.perform identity
 
 
 {-| Connects a tab trigger to its panel when one is configured.

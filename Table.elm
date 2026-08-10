@@ -128,7 +128,7 @@ withHeading heading (Column column) =
 -}
 withHeadingAttributes : List (Attribute msg) -> Column row msg -> Column row msg
 withHeadingAttributes attributes (Column column) =
-    Column { column | headingAttributes = attributes }
+    Column { column | headingAttributes = column.headingAttributes ++ attributes }
 
 
 {-| Adds a row projection to a column.
@@ -142,7 +142,7 @@ withCellRenderer cellRenderer (Column column) =
 -}
 withCellAttributes : List (Attribute msg) -> Column row msg -> Column row msg
 withCellAttributes attributes (Column column) =
-    Column { column | cellAttributes = attributes }
+    Column { column | cellAttributes = column.cellAttributes ++ attributes }
 
 
 {-| Sets the horizontal alignment of a column.
@@ -184,35 +184,35 @@ withCaption tableCaption (Config configuration) =
 -}
 withContainerAttributes : List (Attribute msg) -> Config row msg -> Config row msg
 withContainerAttributes attributes (Config configuration) =
-    Config { configuration | containerAttributes = attributes }
+    Config { configuration | containerAttributes = configuration.containerAttributes ++ attributes }
 
 
 {-| Adds attributes to the table element.
 -}
 withTableAttributes : List (Attribute msg) -> Config row msg -> Config row msg
 withTableAttributes attributes (Config configuration) =
-    Config { configuration | tableAttributes = attributes }
+    Config { configuration | tableAttributes = configuration.tableAttributes ++ attributes }
 
 
 {-| Adds attributes to the table header.
 -}
 withHeaderAttributes : List (Attribute msg) -> Config row msg -> Config row msg
 withHeaderAttributes attributes (Config configuration) =
-    Config { configuration | headerAttributes = attributes }
+    Config { configuration | headerAttributes = configuration.headerAttributes ++ attributes }
 
 
 {-| Adds attributes to the table body.
 -}
 withBodyAttributes : List (Attribute msg) -> Config row msg -> Config row msg
 withBodyAttributes attributes (Config configuration) =
-    Config { configuration | bodyAttributes = attributes }
+    Config { configuration | bodyAttributes = configuration.bodyAttributes ++ attributes }
 
 
 {-| Adds attributes to every table row.
 -}
 withRowAttributes : List (Attribute msg) -> Config row msg -> Config row msg
 withRowAttributes attributes (Config configuration) =
-    Config { configuration | rowAttributes = attributes }
+    Config { configuration | rowAttributes = configuration.rowAttributes ++ attributes }
 
 
 {-| Renders a configured table from caller-owned rows.

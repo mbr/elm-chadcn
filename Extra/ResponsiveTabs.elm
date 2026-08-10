@@ -331,4 +331,5 @@ selectable value options =
 -}
 schedule : msg -> Cmd msg
 schedule message =
-    Task.perform identity (Task.succeed message)
+    Task.succeed message
+        |> Task.perform identity

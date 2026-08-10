@@ -41,8 +41,8 @@ git subtree add --prefix=src/ChadCn elm-chadcn main --squash
 ```
 
 The modules depend on `elm/browser`, `elm/core`, `elm/html`, `elm/json`,
-`elm/svg`, `elm-community/html-extra` 3.4.0, `elm-community/maybe-extra`, and
-`mbr/elm-extras` 3.1.0.
+`elm/svg`, `elm-community/html-extra` 3.4.0, `elm-community/list-extra`,
+`elm-community/maybe-extra`, and `mbr/elm-extras` 3.1.0.
 Import components through the `ChadCn` namespace:
 
 ```elm
