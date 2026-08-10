@@ -70,8 +70,10 @@ Ensure Tailwind scans the subtree; for Tailwind CSS v4, for example:
 ```
 
 The repository follows the [shadcn theme convention](https://ui.shadcn.com/docs/theming)
-but does not provide concrete theme values. A consuming stylesheet must provide
-the following configuration:
+but does not provide concrete theme values. Use the
+[shadcn theme creator](https://ui.shadcn.com/create) to generate a palette and
+its light and dark token values. A consuming stylesheet must provide the
+following configuration:
 
 - Register class-based dark mode with
   `@custom-variant dark (&:is(.dark *));`.
