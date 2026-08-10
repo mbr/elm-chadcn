@@ -273,7 +273,7 @@ footer : List (Attribute msg) -> List (Html msg) -> Html msg
 footer attributes content =
     div
         ([ attribute "data-slot" "dialog-footer"
-         , class "cn-dialog-footer -mx-4 -mb-4 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end"
+         , class "cn-dialog-footer bg-muted/50 rounded-b-xl border-t p-4 -mx-4 -mb-4 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end"
          ]
             ++ attributes
         )
@@ -291,7 +291,7 @@ viewPortal state ((Config configuration) as config) =
         [ div
             [ attribute "data-slot" "dialog-overlay"
             , attribute "data-open" ""
-            , class "cn-dialog-overlay fixed inset-0 isolate z-50"
+            , class "cn-dialog-overlay bg-black/10 duration-100 supports-backdrop-filter:backdrop-blur-xs fixed inset-0 isolate z-50"
             , Html.Events.onMouseDown (configuration.translate CloseRequested)
             ]
             []
@@ -310,7 +310,7 @@ viewPopup state (Config configuration) =
          , attribute "aria-labelledby" (titleId state.id)
          , attribute "aria-modal" "true"
          , attribute "role" "dialog"
-         , class "cn-dialog-content fixed top-1/2 left-1/2 z-50 grid w-full max-w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 gap-4 outline-none sm:max-w-sm"
+         , class "cn-dialog-content bg-popover text-popover-foreground ring-foreground/10 rounded-xl p-4 text-sm ring-1 duration-100 fixed top-1/2 left-1/2 z-50 grid w-full max-w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 gap-4 outline-none sm:max-w-sm"
          , tabindex -1
          ]
             ++ descriptionAttributes configuration.description state.id
@@ -339,13 +339,13 @@ viewHeader :
 viewHeader state configuration =
     div
         [ attribute "data-slot" "dialog-header"
-        , class "cn-dialog-header flex flex-col"
+        , class "cn-dialog-header gap-2 flex flex-col"
         , classList [ ( "sr-only", configuration.visuallyHiddenHeader ) ]
         ]
         ([ h2
             [ id (titleId state.id)
             , attribute "data-slot" "dialog-title"
-            , class "cn-dialog-title"
+            , class "cn-dialog-title text-base leading-none font-medium"
             ]
             configuration.title
          ]
@@ -354,7 +354,7 @@ viewHeader state configuration =
                         [ p
                             [ id (descriptionId state.id)
                             , attribute "data-slot" "dialog-description"
-                            , class "cn-dialog-description"
+                            , class "cn-dialog-description text-muted-foreground *:[a]:hover:text-foreground text-sm *:[a]:underline *:[a]:underline-offset-3"
                             ]
                             description
                         ]
@@ -381,7 +381,7 @@ viewCloseButton configuration dialogId =
                 [ id (closeButtonId dialogId)
                 , attribute "data-slot" "dialog-close"
                 , attribute "aria-label" "Close"
-                , class "cn-dialog-close"
+                , class "cn-dialog-close absolute top-2 right-2"
                 ]
             |> Button.withOnClick (configuration.translate CloseRequested)
             |> Button.withSize Button.SmallIcon
