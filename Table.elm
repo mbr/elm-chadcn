@@ -31,10 +31,10 @@ typed projection over the upstream structural primitives.
 
 -}
 
-import Extras.Html
-import Extras.Html.Attributes
 import Html exposing (Attribute, Html, caption, div, table, tbody, td, th, thead, tr)
 import Html.Attributes exposing (attribute, class)
+import Html.Attributes.Extra
+import Html.Extra
 import Maybe.Extra
 
 
@@ -109,8 +109,8 @@ newColumn =
     Column
         { alignment = Left
         , cellAttributes = []
-        , cellRenderer = always Extras.Html.nothing
-        , heading = Extras.Html.nothing
+        , cellRenderer = always Html.Extra.nothing
+        , heading = Html.Extra.nothing
         , headingAttributes = []
         , rowHeading = False
         , wrapping = NoWrap
@@ -316,7 +316,7 @@ viewRowAttributes : List (Attribute msg) -> Bool -> List (Attribute msg)
 viewRowAttributes attributes isLast =
     [ attribute "data-slot" "table-row"
     , class "border-b transition-colors hover:bg-muted/50 has-aria-expanded:bg-muted/50 data-[state=selected]:bg-muted"
-    , Extras.Html.Attributes.when isLast (class "border-0")
+    , Html.Attributes.Extra.attributeIf isLast (class "border-0")
     ]
         ++ attributes
 

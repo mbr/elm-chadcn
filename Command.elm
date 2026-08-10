@@ -32,12 +32,11 @@ module ChadCn.Command exposing
 
 import ChadCn.Dialog as Dialog
 import ChadCn.Icon as Icon
-import Extras.Html.Attributes
 import Html exposing (Attribute, Html, div, span)
 import Html.Attributes exposing (attribute, autocomplete, class, id, placeholder, style, tabindex, value)
+import Html.Attributes.Extra
 import Html.Events
 import Json.Decode as Decode
-import Maybe.Extra
 import Svg.Attributes as SvgAttributes
 import Task
 
@@ -332,15 +331,15 @@ viewInput (Model highlighted) (Config configuration) =
                  , inputKeydown configuration.translate
                  , Html.Events.onInput configuration.onInput
                  , value configuration.inputValue
+                 , Html.Attributes.Extra.attributeMaybe
+                    (itemDomId configuration.id
+                        >> attribute "aria-activedescendant"
+                    )
+                    highlighted
+                 , Html.Attributes.Extra.attributeMaybe
+                    placeholder
+                    configuration.inputPlaceholder
                  ]
-                    ++ Maybe.Extra.values
-                        [ Maybe.map
-                            (itemDomId configuration.id
-                                >> attribute "aria-activedescendant"
-                            )
-                            highlighted
-                        , Maybe.map placeholder configuration.inputPlaceholder
-                        ]
                     ++ configuration.inputAttributes
                 )
                 []
@@ -453,9 +452,9 @@ viewItem (Model highlighted) configuration (Item itemConfiguration) =
                         , Html.Events.onMouseEnter (configuration.translate (Highlighted itemConfiguration.id))
                         ]
                    )
-                ++ [ Extras.Html.Attributes.when selected
+                ++ [ Html.Attributes.Extra.attributeIf selected
                         (attribute "data-selected" "true")
-                   , Extras.Html.Attributes.when itemConfiguration.checked
+                   , Html.Attributes.Extra.attributeIf itemConfiguration.checked
                         (attribute "data-checked" "true")
                    ]
     in

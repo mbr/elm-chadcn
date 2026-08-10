@@ -18,11 +18,10 @@ module ChadCn.Input exposing
 {-| Provides a reusable input component intended for extraction into a standalone package.
 -}
 
-import Extras.Html.Attributes
 import Html exposing (Attribute, Html)
 import Html.Attributes exposing (attribute, autocomplete, class, disabled, placeholder, type_, value)
+import Html.Attributes.Extra
 import Html.Events exposing (onInput)
-import Maybe.Extra
 
 
 {-| Describes an input and its behavior.
@@ -157,17 +156,19 @@ view (Config configuration) =
         ([ attribute "data-slot" "input"
          , class (baseClasses configuration.presentation)
          , disabled configuration.disabled
-         , Extras.Html.Attributes.when configuration.invalid
+         , Html.Attributes.Extra.attributeIf configuration.invalid
             (attribute "aria-invalid" "true")
+         , Html.Attributes.Extra.attributeMaybe
+            (attribute "aria-label")
+            configuration.ariaLabel
+         , Html.Attributes.Extra.attributeMaybe autocomplete configuration.autocomplete
+         , Html.Attributes.Extra.attributeMaybe
+            (inputTypeName >> type_)
+            configuration.inputType
+         , Html.Attributes.Extra.attributeMaybe onInput configuration.onInput
+         , Html.Attributes.Extra.attributeMaybe placeholder configuration.placeholder
+         , Html.Attributes.Extra.attributeMaybe value configuration.value
          ]
-            ++ Maybe.Extra.values
-                [ Maybe.map (attribute "aria-label") configuration.ariaLabel
-                , Maybe.map autocomplete configuration.autocomplete
-                , Maybe.map (inputTypeName >> type_) configuration.inputType
-                , Maybe.map onInput configuration.onInput
-                , Maybe.map placeholder configuration.placeholder
-                , Maybe.map value configuration.value
-                ]
             ++ configuration.attributes
         )
         []

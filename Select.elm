@@ -43,11 +43,11 @@ module ChadCn.Select exposing
 import Browser.Dom as Dom
 import Browser.Events
 import ChadCn.Icon as Icon
-import Extras.Html
-import Extras.Html.Attributes
 import Html exposing (Attribute, Html, button, div, span, text)
 import Html.Attributes exposing (attribute, class, disabled, id, style, tabindex, type_)
+import Html.Attributes.Extra
 import Html.Events
+import Html.Extra
 import Json.Decode as Decode
 import Maybe.Extra
 import Svg.Attributes as SvgAttributes
@@ -571,7 +571,7 @@ view (Model state) ((Config configuration) as config) =
             (Decode.succeed ( configuration.translate StoppedPropagation, True ))
         ]
         [ viewTrigger state configuration
-        , Extras.Html.when state.open (viewPortal state config)
+        , Html.Extra.viewIf state.open (viewPortal state config)
         ]
 
 
@@ -599,11 +599,11 @@ viewTrigger state configuration =
          , class "cn-select-trigger border-input data-placeholder:text-muted-foreground dark:bg-input/30 dark:hover:bg-input/50 focus-visible:border-ring focus-visible:ring-ring/50 aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive dark:aria-invalid:border-destructive/50 gap-1.5 rounded-lg border bg-transparent py-2 pr-2 pl-2.5 text-sm transition-colors select-none focus-visible:ring-3 aria-invalid:ring-3 data-[size=default]:h-8 data-[size=sm]:h-7 data-[size=sm]:rounded-[min(var(--radius-md),10px)] *:data-[slot=select-value]:gap-1.5 [&_svg:not([class*='size-'])]:size-4 flex w-fit items-center justify-between whitespace-nowrap outline-none disabled:cursor-not-allowed disabled:opacity-50 *:data-[slot=select-value]:line-clamp-1 *:data-[slot=select-value]:flex *:data-[slot=select-value]:items-center [&_svg]:pointer-events-none [&_svg]:shrink-0"
          , Html.Events.onClick (configuration.translate PressedTrigger)
          , triggerKeydown configuration.translate
-         , Extras.Html.Attributes.when state.open
+         , Html.Attributes.Extra.attributeIf state.open
             (attribute "data-open" "")
-         , Extras.Html.Attributes.when state.open
+         , Html.Attributes.Extra.attributeIf state.open
             (attribute "data-popup-open" "")
-         , Extras.Html.Attributes.when placeholderVisible
+         , Html.Attributes.Extra.attributeIf placeholderVisible
             (attribute "data-placeholder" "")
          ]
             ++ ariaLabelAttributes configuration.ariaLabel
@@ -856,7 +856,7 @@ viewEntry context renderState entry =
                        , attribute "data-slot" "select-group"
                        , attribute "role" "group"
                        , class "cn-select-group scroll-my-1 p-1"
-                       , Extras.Html.Attributes.when (List.any isLabel entries)
+                       , Html.Attributes.Extra.attributeIf (List.any isLabel entries)
                             (attribute "aria-labelledby" groupLabelId)
                        ]
                 )
@@ -919,7 +919,7 @@ viewItem context index (Item configuration) =
             context.selected == Just configuration.value
 
         stateAttributes =
-            [ Extras.Html.Attributes.when (context.highlighted == Just index)
+            [ Html.Attributes.Extra.attributeIf (context.highlighted == Just index)
                 (attribute "data-highlighted" "")
             ]
                 ++ (if configuration.disabled then
@@ -958,7 +958,7 @@ viewItem context index (Item configuration) =
             [ Icon.renderWith
                 [ SvgAttributes.class "cn-select-item-indicator-icon pointer-events-none" ]
                 Icon.Check
-                |> Extras.Html.when isSelected
+                |> Html.Extra.viewIf isSelected
             ]
         ]
 
@@ -973,7 +973,7 @@ viewScrollUp state translate =
         , Html.Events.onClick (translate (PressedScrollButton ScrollUp))
         ]
         [ Icon.render Icon.ChevronUp ]
-        |> Extras.Html.when (canScrollUp state.viewport)
+        |> Html.Extra.viewIf (canScrollUp state.viewport)
 
 
 {-| Renders the downward scroll control when content exists below the viewport.
@@ -986,7 +986,7 @@ viewScrollDown state translate =
         , Html.Events.onClick (translate (PressedScrollButton ScrollDown))
         ]
         [ Icon.render Icon.ChevronDown ]
-        |> Extras.Html.when (canScrollDown state.viewport)
+        |> Html.Extra.viewIf (canScrollDown state.viewport)
 
 
 {-| Applies a keyboard action within the listbox.

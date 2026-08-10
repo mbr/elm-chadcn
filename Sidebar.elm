@@ -38,11 +38,11 @@ module ChadCn.Sidebar exposing
 
 import ChadCn.Icon as Icon
 import ChadCn.Tooltip as Tooltip
-import Extras.Html
-import Extras.Html.Attributes
 import Html exposing (Attribute, Html, aside, button, div, li, nav, p, span, text, ul)
 import Html.Attributes exposing (attribute, class, classList, type_)
+import Html.Attributes.Extra
 import Html.Events exposing (onClick)
+import Html.Extra
 import Maybe.Extra
 
 
@@ -387,7 +387,7 @@ viewMenuButton (MenuButton configuration) =
                  , class "cn-sidebar-menu-button ring-sidebar-ring hover:bg-sidebar-accent hover:text-sidebar-accent-foreground active:bg-sidebar-accent active:text-sidebar-accent-foreground data-active:bg-sidebar-accent data-active:text-sidebar-accent-foreground data-open:hover:bg-sidebar-accent data-open:hover:text-sidebar-accent-foreground gap-2 rounded-md p-2 text-left text-sm transition-[width,height,padding] group-has-data-[sidebar=menu-action]/menu-item:pr-8 md:group-data-[collapsible=icon]:size-8! md:group-data-[collapsible=icon]:p-2! focus-visible:ring-2 data-active:font-medium peer/menu-button group/menu-button flex w-full items-center overflow-hidden outline-hidden disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50 [&_svg]:size-4 [&_svg]:shrink-0 [&>span:last-child]:truncate"
                  , class (menuButtonVariantClass configuration.variant)
                  , class (menuButtonSizeClass configuration.size)
-                 , Extras.Html.Attributes.when configuration.active
+                 , Html.Attributes.Extra.attributeIf configuration.active
                     (attribute "data-active" "true")
                  ]
                     ++ configuration.attributes
@@ -521,14 +521,14 @@ viewItem state groupIndex itemIndex (Item configuration) =
                  , attribute "data-slot" "sidebar-menu-button"
                  , attribute "data-sidebar" "menu-button"
                  , class "cn-sidebar-menu-button ring-sidebar-ring hover:bg-sidebar-accent hover:text-sidebar-accent-foreground active:bg-sidebar-accent active:text-sidebar-accent-foreground data-active:bg-sidebar-accent data-active:text-sidebar-accent-foreground data-open:hover:bg-sidebar-accent data-open:hover:text-sidebar-accent-foreground gap-2 rounded-md p-2 text-left text-sm transition-[width,height,padding] group-has-data-[sidebar=menu-action]/menu-item:pr-8 md:group-data-[collapsible=icon]:size-8! md:group-data-[collapsible=icon]:p-2! focus-visible:ring-2 data-active:font-medium cn-sidebar-menu-button-size-default h-8 flex w-full items-center overflow-hidden outline-hidden [&_svg]:size-4 [&_svg]:shrink-0"
-                 , Extras.Html.Attributes.when configuration.active
+                 , Html.Attributes.Extra.attributeIf configuration.active
                     (attribute "aria-current" "page")
-                 , Extras.Html.Attributes.when configuration.active
+                 , Html.Attributes.Extra.attributeIf configuration.active
                     (attribute "data-active" "true")
                  ]
                     ++ tooltipAttributes
                 )
-                (Maybe.withDefault Extras.Html.nothing configuration.icon
+                (Maybe.withDefault Html.Extra.nothing configuration.icon
                     :: [ span
                             [ classList
                                 [ ( "md:hidden", state == Collapsed ) ]

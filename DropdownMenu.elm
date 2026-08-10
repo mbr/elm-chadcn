@@ -37,11 +37,11 @@ module ChadCn.DropdownMenu exposing
 
 import Browser.Dom as Dom
 import Browser.Events
-import Extras.Html
-import Extras.Html.Attributes
 import Html exposing (Attribute, Html, div, span)
 import Html.Attributes exposing (attribute, class, id, style, tabindex)
+import Html.Attributes.Extra
 import Html.Events
+import Html.Extra
 import Json.Decode as Decode
 import Maybe.Extra
 import Task
@@ -470,7 +470,7 @@ view (Model state) ((Config configuration) as config) =
             (Decode.succeed ( configuration.translate StoppedPropagation, True ))
         ]
         [ configuration.trigger (triggerAttributes configuration.translate state)
-        , Extras.Html.when state.open (viewPortal state config)
+        , Html.Extra.viewIf state.open (viewPortal state config)
         ]
 
 
@@ -485,9 +485,9 @@ triggerAttributes translate state =
     , attribute "aria-controls" (contentId state.id)
     , Html.Events.onClick (translate PressedTrigger)
     , triggerKeydown translate
-    , Extras.Html.Attributes.when state.open
+    , Html.Attributes.Extra.attributeIf state.open
         (attribute "data-open" "")
-    , Extras.Html.Attributes.when state.open
+    , Html.Attributes.Extra.attributeIf state.open
         (attribute "data-popup-open" "")
     ]
 
@@ -705,7 +705,7 @@ viewEntry context renderState entry =
                     ++ [ id groupId
                        , attribute "data-slot" "dropdown-menu-group"
                        , attribute "role" "group"
-                       , Extras.Html.Attributes.when (List.any isLabel entries)
+                       , Html.Attributes.Extra.attributeIf (List.any isLabel entries)
                             (attribute "aria-labelledby" groupLabelId)
                        ]
                 )
@@ -765,7 +765,7 @@ viewItem : ViewContext msg -> Int -> Item msg -> Html msg
 viewItem context index (Item configuration) =
     let
         stateAttributes =
-            [ Extras.Html.Attributes.when (context.highlighted == Just index)
+            [ Html.Attributes.Extra.attributeIf (context.highlighted == Just index)
                 (attribute "data-highlighted" "")
             ]
                 ++ (if configuration.disabled then
@@ -779,7 +779,7 @@ viewItem context index (Item configuration) =
                         , Html.Events.onMouseEnter (context.translate (Hovered index))
                         ]
                    )
-                ++ [ Extras.Html.Attributes.when configuration.inset
+                ++ [ Html.Attributes.Extra.attributeIf configuration.inset
                         (attribute "data-inset" "")
                    ]
     in

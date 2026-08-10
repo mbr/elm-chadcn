@@ -28,10 +28,10 @@ import Browser.Dom as Dom
 import Browser.Events
 import ChadCn.Button as Button
 import ChadCn.Icon as Icon
-import Extras.Html
 import Html exposing (Attribute, Html, div, h2, p, span)
 import Html.Attributes exposing (attribute, class, classList, id, tabindex)
 import Html.Events
+import Html.Extra
 import Json.Decode as Decode
 import Maybe.Extra
 import Task
@@ -261,7 +261,7 @@ view (Model state) ((Config configuration) as config) =
         [ attribute "data-slot" "dialog"
         , class "contents"
         ]
-        [ Extras.Html.when state.open (viewPortal state config) ]
+        [ Html.Extra.viewIf state.open (viewPortal state config) ]
 
 
 {-| Renders a Nova-style dialog footer.
@@ -382,7 +382,7 @@ viewCloseButton configuration dialogId =
         |> Button.withSize Button.SmallIcon
         |> Button.withVariant Button.Ghost
         |> Button.view
-        |> Extras.Html.when configuration.showCloseButton
+        |> Html.Extra.viewIf configuration.showCloseButton
 
 
 {-| Renders an invisible focus-loop boundary.

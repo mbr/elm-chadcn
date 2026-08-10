@@ -27,9 +27,9 @@ module ChadCn.Tabs exposing
 -}
 
 import Browser.Dom as Dom
-import Extras.Html.Attributes
 import Html exposing (Attribute, Html, button, div)
 import Html.Attributes exposing (attribute, class, disabled, hidden, id, tabindex, type_)
+import Html.Attributes.Extra
 import Html.Events
 import Json.Decode as Decode
 import Maybe.Extra
@@ -328,7 +328,7 @@ viewTrigger state (Config configuration) indexed =
          , class triggerClasses
          , Html.Events.onClick (configuration.translate (Selected tab.value))
          , navigationAttribute configuration.translate configuration.orientation indexed.index
-         , Extras.Html.Attributes.when tab.disabled
+         , Html.Attributes.Extra.attributeIf tab.disabled
             (attribute "data-disabled" "")
          ]
             ++ panelReferenceAttributes state.id indexed.index tab.panel
