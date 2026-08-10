@@ -21,6 +21,7 @@ module.
 The repository contains:
 
 - Alert and alert dialog
+- Attachment, bubble, marker, and message presentation
 - Avatar, badge, and breadcrumb
 - Button, field, input, input group, select, and textarea
 - Card and table
