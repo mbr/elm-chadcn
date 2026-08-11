@@ -113,12 +113,9 @@ class Driver:
     def wait(self, script, timeout=10):
         deadline = time.monotonic() + timeout
         while time.monotonic() < deadline:
-            try:
-                value = self.execute(script)
-                if value:
-                    return value
-            except RuntimeError:
-                pass
+            value = self.execute(script)
+            if value:
+                return value
             time.sleep(0.02)
         raise AssertionError(f"Timed out waiting for: {script}")
 
@@ -223,7 +220,10 @@ def run_menu_tests(driver):
 
     driver.keys(dropdown_trigger, ARROW_UP)
     driver.wait("return document.querySelector('[data-slot=\"dropdown-menu-item\"][data-highlighted]')?.id === 'dropdown-test-item-3';")
-    driver.wait("return getComputedStyle(document.querySelector('[data-slot=\"dropdown-menu-content\"]').parentElement).visibility !== 'hidden';")
+    driver.wait(
+        "const node = document.querySelector('[data-slot=\"dropdown-menu-content\"]');"
+        "return node && getComputedStyle(node.parentElement).visibility !== 'hidden';"
+    )
     output["dropdown_keyboard_open_focus"] = active(driver)
     force_focus(driver, "dropdown-test-item-3")
     driver.keys(":focus", ESCAPE)
@@ -286,13 +286,19 @@ def run_menu_tests(driver):
 
     driver.click(select_trigger)
     driver.wait("return document.querySelector('[data-slot=\"select-item\"][data-highlighted]')?.id === 'select-test-item-0';")
-    driver.wait("return getComputedStyle(document.querySelector('[data-slot=\"select-content\"]').parentElement).visibility !== 'hidden';")
+    driver.wait(
+        "const node = document.querySelector('[data-slot=\"select-content\"]');"
+        "return node && getComputedStyle(node.parentElement).visibility !== 'hidden';"
+    )
     force_focus(driver, "select-test-item-0")
     driver.wait("return document.querySelector('[data-slot=\"select-scroll-down-button\"]') !== null;")
     driver.execute(
         "document.querySelector('[data-slot=\"select-scroll-down-button\"]').click();"
     )
-    driver.wait("return document.querySelector('[data-slot=\"select-content\"]').scrollTop > 0;")
+    driver.wait(
+        "const node = document.querySelector('[data-slot=\"select-content\"]');"
+        "return node && node.scrollTop > 0;"
+    )
     driver.wait("return document.querySelector('[data-slot=\"select-scroll-up-button\"]') !== null;")
     output["select_scroll"] = driver.execute(
         "const content = document.querySelector('[data-slot=\"select-content\"]');"
@@ -431,8 +437,8 @@ def main():
         wait_for_server(test_url)
         driver = start_driver(webdriver_port, chromium_path, test_url)
         actual = run_menu_tests(driver)
-        driver.stop()
-        driver = start_driver(webdriver_port, chromium_path, test_url)
+        driver.navigate(test_url)
+        driver.wait("return document.querySelector('#result')?.textContent === 'ready';")
         actual.update(run_modal_tests(driver))
         baseline_path = ROOT / "baseline.json"
         if args.baseline:
