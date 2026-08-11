@@ -1,8 +1,10 @@
 # elm-chadcn
 
 Reusable Elm implementations of [shadcn/ui](https://ui.shadcn.com/) components.
-The components render ordinary Elm `Html` and currently follow the shadcn Base
-UI registry with the Nova style.
+They render ordinary Elm `Html` and preserve the shadcn Base UI DOM structure,
+accessibility attributes, variants, sizes, and Nova defaults where those
+concepts apply. Their configuration and state APIs are idiomatic Elm rather
+than direct ports of the React APIs.
 
 The package implements a subset of the shadcn component registry rather than a
 complete set. To request a missing component, open an issue rather than a pull
@@ -33,13 +35,6 @@ saveButton =
 Stateless components generally expose `new`, `withX`, and `view`. Stateful
 components additionally expose opaque models, messages, update functions, and
 subscriptions where needed.
-
-### Upstream relationship
-
-The components preserve the shadcn Base UI DOM structure, accessibility
-attributes, variants, sizes, and Nova defaults where those concepts apply.
-Their configuration and state APIs are idiomatic Elm rather than direct ports
-of the React APIs.
 
 ### Styling
 
