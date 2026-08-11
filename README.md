@@ -38,16 +38,23 @@ subscriptions where needed.
 
 ### Styling
 
-Components emit Tailwind utilities using semantic theme tokens.
+Components emit Tailwind CSS 4.3 utilities using semantic theme tokens.
 Tailwind must scan the package's `src/ChadCn` directory in addition to the
 consumer's sources. The exact path depends on whether the package source is
-installed under `ELM_HOME`, supplied by Nix, or vendored locally. For a checkout
-of this repository, Tailwind CSS v4 can include it with:
+installed under `ELM_HOME`, supplied by Nix, or vendored locally. Components
+also use the named data-attribute variants from `shadcn/tailwind.css`. For a
+checkout of this repository, the required imports and source are:
 
 ```css
 @import "tailwindcss";
+@import "shadcn/tailwind.css";
 @source "../elm-chadcn/src/ChadCn";
 ```
+
+The `shadcn/tailwind.css` import requires the `shadcn` npm package. Consumers
+that do not use that package may instead define equivalent `data-open`,
+`data-selected`, `data-disabled`, `data-active`, `data-horizontal`, and
+`data-vertical` custom variants.
 
 The repository follows the [shadcn theme convention](https://ui.shadcn.com/docs/theming)
 but does not provide concrete theme values. Use the
@@ -69,7 +76,9 @@ following configuration:
   `@theme inline`, following the shadcn radius scale.
 - Define the `--font-heading` Tailwind theme token. Components otherwise inherit
   the consumer's normal font configuration.
-- Define `--sidebar-width` and `--sidebar-width-icon` for `ChadCn.Sidebar`.
+- Define `--sidebar-width: 16rem` and `--sidebar-width-icon: 3rem` for
+  `ChadCn.Sidebar`, or override those Nova defaults with application-specific
+  widths.
 - Apply the conventional base styles `border-border outline-ring/50` to `*` and
   `bg-background text-foreground` to `body`.
 
