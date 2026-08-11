@@ -91,7 +91,7 @@ title : List (Attribute msg) -> List (Html msg) -> Html msg
 title attributes titleContent =
     div
         ([ attribute "data-slot" "card-title"
-         , class "cn-font-heading font-heading text-base leading-snug font-medium group-data-[size=sm]/card:text-sm"
+         , class "font-heading text-base leading-snug font-medium group-data-[size=sm]/card:text-sm"
          ]
             ++ attributes
         )

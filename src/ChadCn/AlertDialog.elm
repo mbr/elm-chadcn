@@ -324,7 +324,7 @@ viewHeader dialogId configuration =
             ++ [ h2
                     [ id (titleId dialogId)
                     , attribute "data-slot" "alert-dialog-title"
-                    , class "text-base font-medium sm:group-data-[size=default]/alert-dialog-content:group-has-data-[slot=alert-dialog-media]/alert-dialog-content:col-start-2 cn-font-heading font-heading"
+                    , class "text-base font-medium sm:group-data-[size=default]/alert-dialog-content:group-has-data-[slot=alert-dialog-media]/alert-dialog-content:col-start-2 font-heading"
                     ]
                     configuration.title
                ]

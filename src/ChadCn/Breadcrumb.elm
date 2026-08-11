@@ -87,7 +87,7 @@ page attributes content =
 separator : List (Attribute msg) -> Html msg
 separator attributes =
     separatorWithContent attributes
-        [ Icon.renderWith [ SvgAttributes.class "cn-rtl-flip" ] Icon.ChevronRight ]
+        [ Icon.renderWith [ SvgAttributes.class "rtl:rotate-180" ] Icon.ChevronRight ]
 
 
 {-| Renders a breadcrumb separator with caller-owned content.
