@@ -35,6 +35,7 @@ module ChadCn.DropdownMenu exposing
 
 import Browser.Dom as Dom
 import Browser.Events
+import ChadCn.Internal.Menu as Menu
 import ChadCn.Popup as Popup
 import Extras.String
 import Html exposing (Attribute, Html, div, span)
@@ -119,7 +120,7 @@ type Msg
     | Hovered Int
     | MeasuredAnchor (Result Dom.Error Dom.Element)
     | MeasuredPopup (Result Dom.Error Dom.Element)
-    | PressedMenuKey MenuKey
+    | PressedMenuKey Menu.Key
     | PressedTrigger
     | PressedTriggerKey OpenFocus
     | Resized Int Int
@@ -133,18 +134,6 @@ type alias IndexedItem msg =
     { index : Int
     , item : Item msg
     }
-
-
-{-| Describes menu keyboard actions.
--}
-type MenuKey
-    = Activate
-    | CloseForTab
-    | CloseWithEscape
-    | FocusFirst
-    | FocusLast
-    | FocusNext
-    | FocusPrevious
 
 
 {-| Controls initial focus when opening a menu.
@@ -457,39 +446,15 @@ triggerAttributes translate state =
     , attribute "aria-expanded" (Extras.String.fromBoolLowercase state.open)
     , attribute "aria-controls" (contentId state.id)
     , Html.Events.onClick (translate PressedTrigger)
-    , triggerKeydown translate
+    , Menu.triggerKeydown "Not a dropdown trigger key"
+        { first = translate (PressedTriggerKey FirstItem)
+        , last = translate (PressedTriggerKey LastItem)
+        }
     , Html.Attributes.Extra.attributeIf state.open
         (attribute "data-open" "")
     , Html.Attributes.Extra.attributeIf state.open
         (attribute "data-popup-open" "")
     ]
-
-
-{-| Decodes keyboard commands on the trigger.
--}
-triggerKeydown : (Msg -> msg) -> Attribute msg
-triggerKeydown translate =
-    Html.Events.custom "keydown"
-        (Decode.field "key" Decode.string
-            |> Decode.andThen
-                (\key ->
-                    case key of
-                        "ArrowDown" ->
-                            keyboardEvent (translate (PressedTriggerKey FirstItem)) True
-
-                        "ArrowUp" ->
-                            keyboardEvent (translate (PressedTriggerKey LastItem)) True
-
-                        "Enter" ->
-                            keyboardEvent (translate (PressedTriggerKey FirstItem)) True
-
-                        " " ->
-                            keyboardEvent (translate (PressedTriggerKey FirstItem)) True
-
-                        _ ->
-                            Decode.fail "Not a dropdown trigger key"
-                )
-        )
 
 
 {-| Renders the portal and positioned popup.
@@ -560,60 +525,11 @@ viewPopup state (Config configuration) actualSide =
                , attribute "role" "menu"
                , tabindex -1
                , class "cn-dropdown-menu-content ring-foreground/10 bg-popover text-popover-foreground min-w-32 rounded-lg p-1 shadow-md ring-1 duration-100 cn-dropdown-menu-content-logical cn-menu-target cn-menu-translucent animate-none! relative bg-popover/70 before:pointer-events-none before:absolute before:inset-0 before:-z-1 before:rounded-[inherit] before:backdrop-blur-2xl before:backdrop-saturate-150 **:data-[slot$=-item]:focus:bg-foreground/10 **:data-[slot$=-item]:data-highlighted:bg-foreground/10 **:data-[slot$=-separator]:bg-foreground/5 **:data-[slot$=-trigger]:focus:bg-foreground/10 **:data-[slot$=-trigger]:aria-expanded:bg-foreground/10! **:data-[variant=destructive]:focus:bg-foreground/10! **:data-[variant=destructive]:text-accent-foreground! **:data-[variant=destructive]:**:text-accent-foreground! z-50 max-h-(--available-height) w-(--anchor-width) origin-(--transform-origin) overflow-x-hidden overflow-y-auto outline-none"
-               , menuKeydown configuration.translate
+               , Menu.keydown "Not a dropdown menu key"
+                    (configuration.translate << PressedMenuKey)
                ]
         )
         children
-
-
-{-| Decodes keyboard commands within the popup.
--}
-menuKeydown : (Msg -> msg) -> Attribute msg
-menuKeydown translate =
-    Html.Events.custom "keydown"
-        (Decode.field "key" Decode.string
-            |> Decode.andThen
-                (\key ->
-                    case key of
-                        "ArrowDown" ->
-                            keyboardEvent (translate (PressedMenuKey FocusNext)) True
-
-                        "ArrowUp" ->
-                            keyboardEvent (translate (PressedMenuKey FocusPrevious)) True
-
-                        "Home" ->
-                            keyboardEvent (translate (PressedMenuKey FocusFirst)) True
-
-                        "End" ->
-                            keyboardEvent (translate (PressedMenuKey FocusLast)) True
-
-                        "Enter" ->
-                            keyboardEvent (translate (PressedMenuKey Activate)) True
-
-                        " " ->
-                            keyboardEvent (translate (PressedMenuKey Activate)) True
-
-                        "Escape" ->
-                            keyboardEvent (translate (PressedMenuKey CloseWithEscape)) True
-
-                        "Tab" ->
-                            keyboardEvent (translate (PressedMenuKey CloseForTab)) False
-
-                        _ ->
-                            Decode.fail "Not a dropdown menu key"
-                )
-        )
-
-
-{-| Creates a custom keyboard event result.
--}
-keyboardEvent : msg -> Bool -> Decode.Decoder { message : msg, preventDefault : Bool, stopPropagation : Bool }
-keyboardEvent message preventDefault =
-    Decode.succeed
-        { message = message
-        , preventDefault = preventDefault
-        , stopPropagation = preventDefault
-        }
 
 
 {-| Renders menu entries while assigning stable indexes.
@@ -752,10 +668,10 @@ viewItem context index (Item configuration) =
 
 {-| Applies a keyboard action within the menu.
 -}
-handleMenuKey : Config msg -> MenuKey -> Model -> ( Model, Cmd msg )
+handleMenuKey : Config msg -> Menu.Key -> Model -> ( Model, Cmd msg )
 handleMenuKey ((Config configuration) as config) key ((Model state) as model) =
     case key of
-        Activate ->
+        Menu.Activate ->
             case state.highlighted of
                 Just index ->
                     selectItem config index model
@@ -763,23 +679,23 @@ handleMenuKey ((Config configuration) as config) key ((Model state) as model) =
                 Nothing ->
                     ( model, Cmd.none )
 
-        CloseForTab ->
+        Menu.CloseForTab ->
             ( close model, Cmd.none )
 
-        CloseWithEscape ->
+        Menu.CloseWithEscape ->
             ( close model, focus configuration.translate (triggerId state.id) )
 
-        FocusFirst ->
+        Menu.FocusFirst ->
             focusBoundary List.head config model
 
-        FocusLast ->
+        Menu.FocusLast ->
             focusBoundary List.Extra.last config model
 
-        FocusNext ->
-            moveFocus False config model
+        Menu.FocusNext ->
+            moveFocus Menu.Forward config model
 
-        FocusPrevious ->
-            moveFocus True config model
+        Menu.FocusPrevious ->
+            moveFocus Menu.Backward config model
 
 
 {-| Opens a menu and moves focus to a boundary item.
@@ -865,28 +781,9 @@ focusBoundary boundary (Config configuration) ((Model state) as model) =
 
 {-| Moves focus to an adjacent item with wrapping.
 -}
-moveFocus : Bool -> Config msg -> Model -> ( Model, Cmd msg )
-moveFocus backwards (Config configuration) ((Model state) as model) =
-    let
-        indexes =
-            if backwards then
-                enabledIndexes configuration.content |> List.reverse
-
-            else
-                enabledIndexes configuration.content
-
-        remaining =
-            case state.highlighted of
-                Just current ->
-                    dropThrough current indexes
-
-                Nothing ->
-                    indexes
-
-        next =
-            List.head (remaining ++ indexes)
-    in
-    case next of
+moveFocus : Menu.Direction -> Config msg -> Model -> ( Model, Cmd msg )
+moveFocus direction (Config configuration) ((Model state) as model) =
+    case Menu.move direction state.highlighted (enabledIndexes configuration.content) of
         Just index ->
             ( Model { state | highlighted = Just index }
             , focus configuration.translate (itemId state.id index)
@@ -894,22 +791,6 @@ moveFocus backwards (Config configuration) ((Model state) as model) =
 
         Nothing ->
             ( model, Cmd.none )
-
-
-{-| Drops list values through the first matching value.
--}
-dropThrough : a -> List a -> List a
-dropThrough target values =
-    case values of
-        [] ->
-            []
-
-        value :: remaining ->
-            if value == target then
-                remaining
-
-            else
-                dropThrough target remaining
 
 
 {-| Returns indexes of enabled menu items.

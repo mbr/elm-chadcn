@@ -41,6 +41,7 @@ module ChadCn.Select exposing
 import Browser.Dom as Dom
 import Browser.Events
 import ChadCn.Icon as Icon
+import ChadCn.Internal.Menu as Menu
 import ChadCn.Popup as Popup
 import Extras.String
 import Html exposing (Attribute, Html, button, div, span, text)
@@ -92,7 +93,7 @@ type Msg
     | MeasuredAnchor (Result Dom.Error Dom.Element)
     | MeasuredPopup (Result Dom.Error Dom.Element)
     | MeasuredViewport (Result Dom.Error Dom.Viewport)
-    | PressedListKey ListKey
+    | PressedListKey Menu.Key
     | PressedScrollButton ScrollDirection
     | PressedTrigger
     | PressedTriggerKey OpenFocus
@@ -173,18 +174,6 @@ type alias ViewContext msg =
     , selectId : String
     , translate : Msg -> msg
     }
-
-
-{-| Describes keyboard actions within an open listbox.
--}
-type ListKey
-    = Activate
-    | CloseForTab
-    | CloseWithEscape
-    | FocusFirst
-    | FocusLast
-    | FocusNext
-    | FocusPrevious
 
 
 {-| Controls initial focus when opening the listbox.
@@ -571,7 +560,10 @@ viewTrigger state configuration =
          , disabled configuration.disabled
          , class "cn-select-trigger border-input data-placeholder:text-muted-foreground dark:bg-input/30 dark:hover:bg-input/50 focus-visible:border-ring focus-visible:ring-ring/50 aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive dark:aria-invalid:border-destructive/50 gap-1.5 rounded-lg border bg-transparent py-2 pr-2 pl-2.5 text-sm transition-colors select-none focus-visible:ring-3 aria-invalid:ring-3 data-[size=default]:h-8 data-[size=sm]:h-7 data-[size=sm]:rounded-[min(var(--radius-md),10px)] *:data-[slot=select-value]:gap-1.5 [&_svg:not([class*='size-'])]:size-4 flex w-fit items-center justify-between whitespace-nowrap outline-none disabled:cursor-not-allowed disabled:opacity-50 *:data-[slot=select-value]:line-clamp-1 *:data-[slot=select-value]:flex *:data-[slot=select-value]:items-center [&_svg]:pointer-events-none [&_svg]:shrink-0"
          , Html.Events.onClick (configuration.translate PressedTrigger)
-         , triggerKeydown configuration.translate
+         , Menu.triggerKeydown "Not a select trigger key"
+            { first = configuration.translate (PressedTriggerKey SelectedOrFirst)
+            , last = configuration.translate (PressedTriggerKey SelectedOrLast)
+            }
          , Html.Attributes.Extra.attributeIf state.open
             (attribute "data-open" "")
          , Html.Attributes.Extra.attributeIf state.open
@@ -605,33 +597,6 @@ viewValue placeholder selectedItem =
 
             Nothing ->
                 [ text (Maybe.withDefault "" placeholder) ]
-        )
-
-
-{-| Decodes keyboard commands on the trigger.
--}
-triggerKeydown : (Msg -> msg) -> Attribute msg
-triggerKeydown translate =
-    Html.Events.custom "keydown"
-        (Decode.field "key" Decode.string
-            |> Decode.andThen
-                (\key ->
-                    case key of
-                        "ArrowDown" ->
-                            keyboardEvent (translate (PressedTriggerKey SelectedOrFirst)) True
-
-                        "ArrowUp" ->
-                            keyboardEvent (translate (PressedTriggerKey SelectedOrLast)) True
-
-                        "Enter" ->
-                            keyboardEvent (translate (PressedTriggerKey SelectedOrFirst)) True
-
-                        " " ->
-                            keyboardEvent (translate (PressedTriggerKey SelectedOrFirst)) True
-
-                        _ ->
-                            Decode.fail "Not a select trigger key"
-                )
         )
 
 
@@ -714,62 +679,13 @@ viewListbox state configuration =
         [ attribute "role" "listbox"
         , attribute "aria-labelledby" (triggerId state.id)
         , tabindex -1
-        , listKeydown configuration.translate
+        , Menu.keydown "Not a select listbox key"
+            (configuration.translate << PressedListKey)
         , Html.Attributes.Extra.attributeMaybe
             (itemId state.id >> attribute "aria-activedescendant")
             state.highlighted
         ]
         children
-
-
-{-| Decodes keyboard commands within the listbox.
--}
-listKeydown : (Msg -> msg) -> Attribute msg
-listKeydown translate =
-    Html.Events.custom "keydown"
-        (Decode.field "key" Decode.string
-            |> Decode.andThen
-                (\key ->
-                    case key of
-                        "ArrowDown" ->
-                            keyboardEvent (translate (PressedListKey FocusNext)) True
-
-                        "ArrowUp" ->
-                            keyboardEvent (translate (PressedListKey FocusPrevious)) True
-
-                        "Home" ->
-                            keyboardEvent (translate (PressedListKey FocusFirst)) True
-
-                        "End" ->
-                            keyboardEvent (translate (PressedListKey FocusLast)) True
-
-                        "Enter" ->
-                            keyboardEvent (translate (PressedListKey Activate)) True
-
-                        " " ->
-                            keyboardEvent (translate (PressedListKey Activate)) True
-
-                        "Escape" ->
-                            keyboardEvent (translate (PressedListKey CloseWithEscape)) True
-
-                        "Tab" ->
-                            keyboardEvent (translate (PressedListKey CloseForTab)) False
-
-                        _ ->
-                            Decode.fail "Not a select listbox key"
-                )
-        )
-
-
-{-| Creates a custom keyboard event result.
--}
-keyboardEvent : msg -> Bool -> Decode.Decoder { message : msg, preventDefault : Bool, stopPropagation : Bool }
-keyboardEvent message preventDefault =
-    Decode.succeed
-        { message = message
-        , preventDefault = preventDefault
-        , stopPropagation = preventDefault
-        }
 
 
 {-| Renders entries while assigning stable group and item indexes.
@@ -949,10 +865,10 @@ viewScrollDown state translate =
 
 {-| Applies a keyboard action within the listbox.
 -}
-handleListKey : Config msg -> ListKey -> Model -> ( Model, Cmd msg )
+handleListKey : Config msg -> Menu.Key -> Model -> ( Model, Cmd msg )
 handleListKey ((Config configuration) as config) key ((Model state) as model) =
     case key of
-        Activate ->
+        Menu.Activate ->
             case state.highlighted of
                 Just index ->
                     selectItem config index model
@@ -960,23 +876,23 @@ handleListKey ((Config configuration) as config) key ((Model state) as model) =
                 Nothing ->
                     ( model, Cmd.none )
 
-        CloseForTab ->
+        Menu.CloseForTab ->
             ( close model, Cmd.none )
 
-        CloseWithEscape ->
+        Menu.CloseWithEscape ->
             ( close model, focus configuration.translate (triggerId state.id) )
 
-        FocusFirst ->
+        Menu.FocusFirst ->
             focusBoundary List.head config model
 
-        FocusLast ->
+        Menu.FocusLast ->
             focusBoundary List.Extra.last config model
 
-        FocusNext ->
-            moveFocus False config model
+        Menu.FocusNext ->
+            moveFocus Menu.Forward config model
 
-        FocusPrevious ->
-            moveFocus True config model
+        Menu.FocusPrevious ->
+            moveFocus Menu.Backward config model
 
 
 {-| Opens the select and focuses the selected item or a boundary item.
@@ -1076,28 +992,9 @@ focusBoundary boundary (Config configuration) ((Model state) as model) =
 
 {-| Moves focus to an adjacent enabled item with wrapping.
 -}
-moveFocus : Bool -> Config msg -> Model -> ( Model, Cmd msg )
-moveFocus backwards (Config configuration) ((Model state) as model) =
-    let
-        indexes =
-            if backwards then
-                enabledIndexes configuration.content |> List.reverse
-
-            else
-                enabledIndexes configuration.content
-
-        remaining =
-            case state.highlighted of
-                Just current ->
-                    dropThrough current indexes
-
-                Nothing ->
-                    indexes
-
-        next =
-            List.head (remaining ++ indexes)
-    in
-    case next of
+moveFocus : Menu.Direction -> Config msg -> Model -> ( Model, Cmd msg )
+moveFocus direction (Config configuration) ((Model state) as model) =
+    case Menu.move direction state.highlighted (enabledIndexes configuration.content) of
         Just index ->
             ( Model { state | highlighted = Just index }
             , focus configuration.translate (itemId state.id index)
@@ -1179,22 +1076,6 @@ selectedIndexFor selectedValue entries =
                         )
                     |> Maybe.map .index
             )
-
-
-{-| Drops values through the first matching value.
--}
-dropThrough : a -> List a -> List a
-dropThrough target values =
-    case values of
-        [] ->
-            []
-
-        value :: remaining ->
-            if value == target then
-                remaining
-
-            else
-                dropThrough target remaining
 
 
 {-| Returns indexes of enabled items.
