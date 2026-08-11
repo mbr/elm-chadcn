@@ -1,21 +1,35 @@
 module ChadCn.Popup exposing
     ( Align(..)
     , Config
+    , Effect(..)
+    , Event(..)
     , Placement
     , Side(..)
+    , State
     , actualSide
     , alignName
+    , close
+    , init
+    , isOpen
+    , measure
+    , open
     , placement
+    , placementFor
     , positionerAttributes
     , sideName
+    , subscriptions
+    , update
     )
 
 {-| Provides shared anchored-popup positioning.
 -}
 
 import Browser.Dom as Dom
+import Browser.Events
 import Html exposing (Attribute)
 import Html.Attributes exposing (attribute, class, style)
+import Json.Decode as Decode
+import Task
 
 
 {-| Controls popup alignment along its anchor.
@@ -45,6 +59,34 @@ type alias Config =
     }
 
 
+{-| Holds anchored-popup visibility and measurements.
+-}
+type State
+    = State
+        { anchor : Maybe Dom.Element
+        , open : Bool
+        , popup : Maybe Dom.Element
+        }
+
+
+{-| Describes measurement events handled by an anchored popup.
+-}
+type Event
+    = MeasuredAnchor (Result Dom.Error Dom.Element)
+    | MeasuredPopup (Result Dom.Error Dom.Element)
+    | Resized
+
+
+{-| Describes effects requested by an anchored popup transition.
+-}
+type Effect
+    = NoEffect
+    | MeasureAnchor
+    | MeasurePopup
+    | PlacementReady
+    | Closed
+
+
 {-| Describes a collision-adjusted popup placement.
 -}
 type alias Placement =
@@ -56,6 +98,109 @@ type alias Placement =
     }
 
 
+{-| Creates closed popup state without measurements.
+-}
+init : State
+init =
+    State
+        { anchor = Nothing
+        , open = False
+        , popup = Nothing
+        }
+
+
+{-| Returns whether a popup is open.
+-}
+isOpen : State -> Bool
+isOpen (State state) =
+    state.open
+
+
+{-| Opens a popup and clears stale measurements.
+-}
+open : State -> State
+open (State state) =
+    State
+        { state
+            | anchor = Nothing
+            , open = True
+            , popup = Nothing
+        }
+
+
+{-| Closes a popup and clears transient measurements.
+-}
+close : State -> State
+close (State state) =
+    State
+        { state
+            | anchor = Nothing
+            , open = False
+            , popup = Nothing
+        }
+
+
+{-| Applies a popup measurement event and requests its next effect.
+-}
+update : Event -> State -> ( State, Effect )
+update event ((State state) as current) =
+    case event of
+        MeasuredAnchor result ->
+            case result of
+                Ok anchor ->
+                    if state.open then
+                        ( State { state | anchor = Just anchor }, MeasurePopup )
+
+                    else
+                        ( current, NoEffect )
+
+                Err _ ->
+                    ( close current, Closed )
+
+        MeasuredPopup result ->
+            case result of
+                Ok popup ->
+                    if state.open then
+                        ( State { state | popup = Just popup }, PlacementReady )
+
+                    else
+                        ( current, NoEffect )
+
+                Err _ ->
+                    ( close current, Closed )
+
+        Resized ->
+            if state.open then
+                ( State { state | anchor = Nothing, popup = Nothing }
+                , MeasureAnchor
+                )
+
+            else
+                ( current, NoEffect )
+
+
+{-| Measures an element for a popup transition.
+-}
+measure : (Result Dom.Error Dom.Element -> msg) -> String -> Cmd msg
+measure toMessage elementId =
+    Dom.getElement elementId
+        |> Task.attempt toMessage
+
+
+{-| Subscribes an open popup to dismissal and viewport resizing.
+-}
+subscriptions : msg -> (Int -> Int -> msg) -> State -> Sub msg
+subscriptions dismissed resized state =
+    if isOpen state then
+        Sub.batch
+            [ Browser.Events.onMouseDown (Decode.succeed dismissed)
+            , Browser.Events.onResize resized
+            ]
+
+    else
+        Sub.none
+
+
 {-| Returns the preferred or measured popup side.
 -}
 actualSide : Config -> Maybe Placement -> Side
@@ -65,10 +210,17 @@ actualSide configuration maybePlacement =
         |> Maybe.withDefault configuration.side
 
 
+{-| Returns placement when both popup elements are measured.
+-}
+placementFor : Config -> State -> Maybe Placement
+placementFor configuration (State state) =
+    Maybe.map2 (placement configuration) state.anchor state.popup
+
+
 {-| Returns attributes for a measured popup positioner.
 -}
-positionerAttributes : Config -> Maybe Dom.Element -> Maybe Placement -> List (Attribute msg)
-positionerAttributes configuration anchor maybePlacement =
+positionerAttributes : Config -> State -> Maybe Placement -> List (Attribute msg)
+positionerAttributes configuration (State state) maybePlacement =
     [ class "isolate z-50 outline-none"
     , attribute "data-open" ""
     , attribute "data-align" (alignName configuration.align)
@@ -76,7 +228,7 @@ positionerAttributes configuration anchor maybePlacement =
     , style "position" "fixed"
     , style "z-index" "50"
     ]
-        ++ (case ( anchor, maybePlacement ) of
+        ++ (case ( state.anchor, maybePlacement ) of
                 ( Just measuredAnchor, Just popupPlacement ) ->
                     [ style "left" (pixels popupPlacement.left)
                     , style "top" (pixels popupPlacement.top)

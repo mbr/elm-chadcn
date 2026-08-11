@@ -39,7 +39,6 @@ module ChadCn.Select exposing
 -}
 
 import Browser.Dom as Dom
-import Browser.Events
 import ChadCn.Icon as Icon
 import ChadCn.Internal.Menu as Menu
 import ChadCn.Popup as Popup
@@ -72,11 +71,9 @@ type Model
 {-| Holds internal select state.
 -}
 type alias State =
-    { anchor : Maybe Dom.Element
-    , highlighted : Maybe Int
+    { highlighted : Maybe Int
     , id : String
-    , open : Bool
-    , popup : Maybe Dom.Element
+    , popup : Popup.State
     , selected : Maybe String
     , viewport : Maybe Dom.Viewport
     }
@@ -176,11 +173,9 @@ type ScrollDirection
 init : String -> Maybe String -> Model
 init selectId selectedValue =
     Model
-        { anchor = Nothing
-        , highlighted = Nothing
+        { highlighted = Nothing
         , id = selectId
-        , open = False
-        , popup = Nothing
+        , popup = Popup.init
         , selected = selectedValue
         , viewport = Nothing
         }
@@ -190,7 +185,7 @@ init selectId selectedValue =
 -}
 isOpen : Model -> Bool
 isOpen (Model state) =
-    state.open
+    Popup.isOpen state.popup
 
 
 {-| Returns the selected item value.
@@ -392,7 +387,7 @@ update ((Config configuration) as config) message ((Model state) as model) =
             ( model, Cmd.none )
 
         FinishedScroll _ ->
-            if state.open then
+            if Popup.isOpen state.popup then
                 ( model, measureViewport configuration.translate state.id )
 
             else
@@ -407,37 +402,15 @@ update ((Config configuration) as config) message ((Model state) as model) =
             )
 
         MeasuredAnchor result ->
-            case result of
-                Ok anchor ->
-                    if state.open then
-                        ( Model { state | anchor = Just anchor }
-                        , measurePopup configuration.translate state.id
-                        )
-
-                    else
-                        ( model, Cmd.none )
-
-                Err _ ->
-                    ( close model, Cmd.none )
+            updatePopup configuration (Popup.MeasuredAnchor result) model
 
         MeasuredPopup result ->
-            case result of
-                Ok popup ->
-                    if state.open then
-                        ( Model { state | popup = Just popup }
-                        , measureViewport configuration.translate state.id
-                        )
-
-                    else
-                        ( model, Cmd.none )
-
-                Err _ ->
-                    ( close model, Cmd.none )
+            updatePopup configuration (Popup.MeasuredPopup result) model
 
         MeasuredViewport result ->
             case result of
                 Ok viewport ->
-                    if state.open then
+                    if Popup.isOpen state.popup then
                         ( Model { state | viewport = Just viewport }, Cmd.none )
 
                     else
@@ -453,7 +426,7 @@ update ((Config configuration) as config) message ((Model state) as model) =
             scrollList configuration.translate direction model
 
         PressedTrigger ->
-            if state.open then
+            if Popup.isOpen state.popup then
                 ( close model, Cmd.none )
 
             else
@@ -463,25 +436,14 @@ update ((Config configuration) as config) message ((Model state) as model) =
             openSelect openFocus config model
 
         RequestedViewportMeasurement ->
-            if state.open then
+            if Popup.isOpen state.popup then
                 ( model, measureViewport configuration.translate state.id )
 
             else
                 ( model, Cmd.none )
 
         Resized _ _ ->
-            if state.open then
-                ( Model
-                    { state
-                        | anchor = Nothing
-                        , popup = Nothing
-                        , viewport = Nothing
-                    }
-                , measureAnchor configuration.translate state.id
-                )
-
-            else
-                ( model, Cmd.none )
+            updatePopup configuration Popup.Resized model
 
         Selected index ->
             selectItem config index model
@@ -490,18 +452,62 @@ update ((Config configuration) as config) message ((Model state) as model) =
             ( model, Cmd.none )
 
 
+{-| Applies shared popup measurement state and effects.
+-}
+updatePopup : ConfigValues msg -> Popup.Event -> Model -> ( Model, Cmd msg )
+updatePopup configuration event (Model state) =
+    let
+        ( nextPopup, effect ) =
+            Popup.update event state.popup
+
+        nextModel =
+            case effect of
+                Popup.MeasureAnchor ->
+                    Model { state | popup = nextPopup, viewport = Nothing }
+
+                Popup.Closed ->
+                    Model
+                        { state
+                            | highlighted = Nothing
+                            , popup = nextPopup
+                            , viewport = Nothing
+                        }
+
+                _ ->
+                    Model { state | popup = nextPopup }
+
+        command =
+            case effect of
+                Popup.MeasureAnchor ->
+                    Popup.measure
+                        (configuration.translate << MeasuredAnchor)
+                        (triggerId state.id)
+
+                Popup.MeasurePopup ->
+                    Popup.measure
+                        (configuration.translate << MeasuredPopup)
+                        (contentId state.id)
+
+                Popup.PlacementReady ->
+                    measureViewport configuration.translate state.id
+
+                Popup.NoEffect ->
+                    Cmd.none
+
+                Popup.Closed ->
+                    Cmd.none
+    in
+    ( nextModel, command )
+
+
 {-| Subscribes to dismissal and repositioning while open.
 -}
 subscriptions : Config msg -> Model -> Sub msg
 subscriptions (Config configuration) (Model state) =
-    if state.open then
-        Sub.batch
-            [ Browser.Events.onMouseDown (Decode.succeed (configuration.translate Dismissed))
-            , Browser.Events.onResize (\width height -> configuration.translate (Resized width height))
-            ]
-
-    else
-        Sub.none
+    Popup.subscriptions
+        (configuration.translate Dismissed)
+        (\width height -> configuration.translate (Resized width height))
+        state.popup
 
 
 {-| Renders the select trigger and optional popup.
@@ -514,7 +520,7 @@ view (Model state) ((Config configuration) as config) =
             (Decode.succeed ( configuration.translate StoppedPropagation, True ))
         ]
         [ viewTrigger state configuration
-        , Html.Extra.viewIf state.open (viewPortal state config)
+        , Html.Extra.viewIf (Popup.isOpen state.popup) (viewPortal state config)
         ]
 
 
@@ -533,7 +539,7 @@ viewTrigger state configuration =
         ([ id (triggerId state.id)
          , attribute "data-slot" "select-trigger"
          , attribute "data-size" (sizeName configuration.size)
-         , attribute "aria-expanded" (Extras.String.fromBoolLowercase state.open)
+         , attribute "aria-expanded" (Extras.String.fromBoolLowercase (Popup.isOpen state.popup))
          , attribute "aria-haspopup" "listbox"
          , attribute "aria-controls" (contentId state.id)
          , attribute "role" "combobox"
@@ -545,9 +551,9 @@ viewTrigger state configuration =
             { first = configuration.translate (PressedTriggerKey SelectedOrFirst)
             , last = configuration.translate (PressedTriggerKey SelectedOrLast)
             }
-         , Html.Attributes.Extra.attributeIf state.open
+         , Html.Attributes.Extra.attributeIf (Popup.isOpen state.popup)
             (attribute "data-open" "")
-         , Html.Attributes.Extra.attributeIf state.open
+         , Html.Attributes.Extra.attributeIf (Popup.isOpen state.popup)
             (attribute "data-popup-open" "")
          , Html.Attributes.Extra.attributeIf placeholderVisible
             (attribute "data-placeholder" "")
@@ -590,7 +596,7 @@ viewPortal state ((Config configuration) as config) =
             popupConfig configuration
 
         maybePlacement =
-            Maybe.map2 (Popup.placement popupConfiguration) state.anchor state.popup
+            Popup.placementFor popupConfiguration state.popup
 
         actualSide =
             Popup.actualSide popupConfiguration maybePlacement
@@ -600,7 +606,7 @@ viewPortal state ((Config configuration) as config) =
         , class "contents"
         ]
         [ div
-            (Popup.positionerAttributes popupConfiguration state.anchor maybePlacement)
+            (Popup.positionerAttributes popupConfiguration state.popup maybePlacement)
             [ viewPopup state config actualSide ]
         ]
 
@@ -883,14 +889,14 @@ openSelect openFocus (Config configuration) (Model state) =
     in
     ( Model
         { state
-            | anchor = Nothing
-            , highlighted = highlighted
-            , open = True
-            , popup = Nothing
+            | highlighted = highlighted
+            , popup = Popup.open state.popup
             , viewport = Nothing
         }
     , Cmd.batch
-        [ measureAnchor configuration.translate state.id
+        [ Popup.measure
+            (configuration.translate << MeasuredAnchor)
+            (triggerId state.id)
         , focus configuration.translate focusId
         ]
     )
@@ -902,10 +908,8 @@ close : Model -> Model
 close (Model state) =
     Model
         { state
-            | anchor = Nothing
-            , highlighted = Nothing
-            , open = False
-            , popup = Nothing
+            | highlighted = Nothing
+            , popup = Popup.close state.popup
             , viewport = Nothing
         }
 
@@ -1063,22 +1067,6 @@ itemDisabled (Item configuration) =
 itemValue : Item msg -> String
 itemValue (Item configuration) =
     configuration.value
-
-
-{-| Measures the trigger after the popup opens.
--}
-measureAnchor : (Msg -> msg) -> String -> Cmd msg
-measureAnchor translate selectId =
-    Dom.getElement (triggerId selectId)
-        |> Task.attempt (translate << MeasuredAnchor)
-
-
-{-| Measures the popup after anchor sizing is available.
--}
-measurePopup : (Msg -> msg) -> String -> Cmd msg
-measurePopup translate selectId =
-    Dom.getElement (contentId selectId)
-        |> Task.attempt (translate << MeasuredPopup)
 
 
 {-| Measures current popup scrolling.
