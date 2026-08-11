@@ -4,25 +4,9 @@ Reusable Elm implementations of [shadcn/ui](https://ui.shadcn.com/) components.
 The components render ordinary Elm `Html` and currently follow the shadcn Base
 UI registry with the Nova style.
 
-## Status
-
-This repository is the `mbr/elm-chadcn` Elm package. Component modules live
-under `src/ChadCn`; for example, `src/ChadCn/Button.elm` declares
-`ChadCn.Button`. There is no parent `ChadCn.elm` module.
-
-## Components
-
-The repository contains:
-
-- Alert and alert dialog
-- Attachment, bubble, marker, and message presentation
-- Avatar, badge, and breadcrumb
-- Button, field, input, input group, select, and textarea
-- Card and table
-- Command menu, dialog, dropdown menu, tabs, and tooltip
-- Icon catalog, shared popup types, sidebar, and spinner
-- Higher-level action button, responsive tabs, and toolbar compositions under
-  `ChadCn.Extra`
+The package implements a subset of the shadcn component registry rather than a
+complete set. To request a missing component, open an issue rather than a pull
+request.
 
 ## Use
 
