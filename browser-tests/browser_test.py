@@ -289,7 +289,9 @@ def run_menu_tests(driver):
     driver.wait("return getComputedStyle(document.querySelector('[data-slot=\"select-content\"]').parentElement).visibility !== 'hidden';")
     force_focus(driver, "select-test-item-0")
     driver.wait("return document.querySelector('[data-slot=\"select-scroll-down-button\"]') !== null;")
-    driver.click('[data-slot="select-scroll-down-button"]')
+    driver.execute(
+        "document.querySelector('[data-slot=\"select-scroll-down-button\"]').click();"
+    )
     driver.wait("return document.querySelector('[data-slot=\"select-content\"]').scrollTop > 0;")
     driver.wait("return document.querySelector('[data-slot=\"select-scroll-up-button\"]') !== null;")
     output["select_scroll"] = driver.execute(
