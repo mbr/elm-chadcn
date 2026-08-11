@@ -15,6 +15,9 @@
 
       devShells.${system}.default = pkgs.mkShell {
         inputsFrom = [ package ];
+        FONTCONFIG_FILE = pkgs.makeFontsConf {
+          fontDirectories = [ pkgs.dejavu_fonts ];
+        };
         packages = [
           pkgs.elm2nix
           pkgs.nixfmt
