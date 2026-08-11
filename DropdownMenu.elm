@@ -66,11 +66,8 @@ type Config msg
 
 {-| Describes one dropdown menu content element.
 -}
-type Entry msg
-    = GroupEntry (List (Attribute msg)) (List (Entry msg))
-    | ItemEntry (Item msg)
-    | LabelEntry (List (Attribute msg)) (List (Html msg))
-    | SeparatorEntry (List (Attribute msg))
+type alias Entry msg =
+    Menu.Entry (Item msg) msg
 
 
 {-| Describes an interactive dropdown menu item.
@@ -128,27 +125,11 @@ type Msg
     | StoppedPropagation
 
 
-{-| Describes an indexed menu item.
--}
-type alias IndexedItem msg =
-    { index : Int
-    , item : Item msg
-    }
-
-
 {-| Controls initial focus when opening a menu.
 -}
 type OpenFocus
     = FirstItem
     | LastItem
-
-
-{-| Tracks indexes while rendering menu content.
--}
-type alias RenderState =
-    { groupIndex : Int
-    , itemIndex : Int
-    }
 
 
 {-| Carries shared values while rendering menu content.
@@ -252,22 +233,22 @@ withSideOffset offset (Config configuration) =
 {-| Creates a group of related menu entries.
 -}
 group : List (Attribute msg) -> List (Entry msg) -> Entry msg
-group attributes entries =
-    GroupEntry attributes entries
+group =
+    Menu.Group
 
 
 {-| Creates a menu group label.
 -}
 label : List (Attribute msg) -> List (Html msg) -> Entry msg
-label attributes content =
-    LabelEntry attributes content
+label =
+    Menu.Label
 
 
 {-| Creates a menu separator.
 -}
 separator : List (Attribute msg) -> Entry msg
-separator attributes =
-    SeparatorEntry attributes
+separator =
+    Menu.Separator
 
 
 {-| Renders a menu shortcut.
@@ -330,7 +311,7 @@ withItemVariant variant (Item configuration) =
 -}
 item : Item msg -> Entry msg
 item =
-    ItemEntry
+    Menu.Item
 
 
 {-| Applies a dropdown menu message.
@@ -504,15 +485,15 @@ popupConfig configuration =
 viewPopup : State -> Config msg -> Popup.Side -> Html msg
 viewPopup state (Config configuration) actualSide =
     let
-        ( children, _ ) =
-            viewEntries
-                { groupLabelId = Nothing
-                , highlighted = state.highlighted
-                , menuId = state.id
-                , translate = configuration.translate
-                }
-                { groupIndex = 0, itemIndex = 0 }
-                configuration.content
+        children =
+            configuration.content
+                |> Menu.index
+                |> viewEntries
+                    { groupLabelId = Nothing
+                    , highlighted = state.highlighted
+                    , menuId = state.id
+                    , translate = configuration.translate
+                    }
     in
     div
         (configuration.contentAttributes
@@ -532,43 +513,27 @@ viewPopup state (Config configuration) actualSide =
         children
 
 
-{-| Renders menu entries while assigning stable indexes.
+{-| Renders indexed menu entries.
 -}
-viewEntries : ViewContext msg -> RenderState -> List (Entry msg) -> ( List (Html msg), RenderState )
-viewEntries context initialState entries =
-    List.foldl
-        (\entry ( rendered, renderState ) ->
-            let
-                ( node, nextState ) =
-                    viewEntry context renderState entry
-            in
-            ( node :: rendered, nextState )
-        )
-        ( [], initialState )
-        entries
-        |> Tuple.mapFirst List.reverse
+viewEntries : ViewContext msg -> List (Menu.IndexedEntry (Item msg) msg) -> List (Html msg)
+viewEntries context entries =
+    List.map (viewEntry context) entries
 
 
-{-| Renders one menu entry.
+{-| Renders one indexed menu entry.
 -}
-viewEntry : ViewContext msg -> RenderState -> Entry msg -> ( Html msg, RenderState )
-viewEntry context renderState entry =
+viewEntry : ViewContext msg -> Menu.IndexedEntry (Item msg) msg -> Html msg
+viewEntry context entry =
     case entry of
-        GroupEntry attributes entries ->
+        Menu.IndexedGroup groupIndex attributes entries ->
             let
                 groupId =
-                    context.menuId ++ "-group-" ++ String.fromInt renderState.groupIndex
+                    context.menuId ++ "-group-" ++ String.fromInt groupIndex
 
                 groupLabelId =
                     groupId ++ "-label"
-
-                ( children, nextState ) =
-                    viewEntries
-                        { context | groupLabelId = Just groupLabelId }
-                        { renderState | groupIndex = renderState.groupIndex + 1 }
-                        entries
             in
-            ( div
+            div
                 (attributes
                     ++ [ id groupId
                        , attribute "data-slot" "dropdown-menu-group"
@@ -577,17 +542,13 @@ viewEntry context renderState entry =
                             (attribute "aria-labelledby" groupLabelId)
                        ]
                 )
-                children
-            , nextState
-            )
+                (viewEntries { context | groupLabelId = Just groupLabelId } entries)
 
-        ItemEntry menuItem ->
-            ( viewItem context renderState.itemIndex menuItem
-            , { renderState | itemIndex = renderState.itemIndex + 1 }
-            )
+        Menu.IndexedItem itemIndex menuItem ->
+            viewItem context itemIndex menuItem
 
-        LabelEntry attributes content ->
-            ( div
+        Menu.IndexedLabel attributes content ->
+            div
                 (attributes
                     ++ [ attribute "data-slot" "dropdown-menu-label"
                        , class "cn-dropdown-menu-label text-muted-foreground px-1.5 py-1 text-xs font-medium data-inset:pl-7"
@@ -598,11 +559,9 @@ viewEntry context renderState entry =
                        )
                 )
                 content
-            , renderState
-            )
 
-        SeparatorEntry attributes ->
-            ( div
+        Menu.IndexedSeparator attributes ->
+            div
                 (attributes
                     ++ [ attribute "data-slot" "dropdown-menu-separator"
                        , attribute "aria-orientation" "horizontal"
@@ -611,16 +570,14 @@ viewEntry context renderState entry =
                        ]
                 )
                 []
-            , renderState
-            )
 
 
-{-| Identifies label entries.
+{-| Identifies indexed label entries.
 -}
-isLabel : Entry msg -> Bool
+isLabel : Menu.IndexedEntry item msg -> Bool
 isLabel entry =
     case entry of
-        LabelEntry _ _ ->
+        Menu.IndexedLabel _ _ ->
             True
 
         _ ->
@@ -804,30 +761,9 @@ enabledIndexes entries =
 
 {-| Assigns traversal indexes to menu items.
 -}
-indexedItems : List (Entry msg) -> List (IndexedItem msg)
-indexedItems entries =
-    entries
-        |> List.foldl indexEntry ( [], 0 )
-        |> Tuple.first
-        |> List.reverse
-
-
-{-| Indexes one menu entry and its descendants.
--}
-indexEntry : Entry msg -> ( List (IndexedItem msg), Int ) -> ( List (IndexedItem msg), Int )
-indexEntry entry ( items, nextIndex ) =
-    case entry of
-        GroupEntry _ entries ->
-            List.foldl indexEntry ( items, nextIndex ) entries
-
-        ItemEntry menuItem ->
-            ( { index = nextIndex, item = menuItem } :: items, nextIndex + 1 )
-
-        LabelEntry _ _ ->
-            ( items, nextIndex )
-
-        SeparatorEntry _ ->
-            ( items, nextIndex )
+indexedItems : List (Entry msg) -> List (Menu.ItemWithIndex (Item msg))
+indexedItems =
+    Menu.index >> Menu.items
 
 
 {-| Returns whether an item is disabled.
