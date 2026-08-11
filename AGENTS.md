@@ -2,14 +2,14 @@
 
 ## Repository shape
 
-- This repository is the contents of the `ChadCn` Elm module namespace. Root
-  files such as `Button.elm` declare modules such as `ChadCn.Button`.
-- `Extra/` contains higher-level compositions rather than upstream primitives.
-- The source is currently consumed through Git subtree at a path ending in
-  `ChadCn`.
-- There is intentionally no `elm.json`, package structure, independent build
-  harness, or parent `ChadCn.elm` module. Do not add these without an explicit
-  request.
+- This is the `mbr/elm-chadcn` Elm package. Component modules live under
+  `src/ChadCn`; for example, `src/ChadCn/Button.elm` declares
+  `ChadCn.Button`.
+- `src/ChadCn/Extra/` contains higher-level compositions rather than upstream
+  primitives.
+- `src/ChadCn/Internal/` contains implementation modules that are not exposed
+  by the package.
+- There is intentionally no parent `ChadCn.elm` module.
 - This repository does not include its Tailwind theme, semantic design tokens,
   or component-layer CSS. Do not imply that it is independently styled.
 
