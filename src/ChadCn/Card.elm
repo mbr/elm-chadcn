@@ -1,21 +1,14 @@
 module ChadCn.Card exposing
-    ( Config
-    , Size(..)
-    , action
-    , content
-    , description
-    , footer
-    , header
-    , new
-    , title
-    , view
-    , withAttributes
-    , withSize
+    ( Config, Size(..), new, withAttributes, withSize, view
+    , header, title, description, action, content, footer
     )
 
-{-| Provides reusable card components intended for extraction into a standalone package.
+{-| Provides reusable card components.
 
 Ports the shadcn Base UI card using the Nova style.
+
+@docs Config, Size, new, withAttributes, withSize, view
+@docs header, title, description, action, content, footer
 
 -}
 

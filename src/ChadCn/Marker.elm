@@ -1,22 +1,18 @@
 module ChadCn.Marker exposing
-    ( Config
-    , Variant(..)
-    , content
-    , icon
-    , new
-    , view
-    , viewAs
-    , withAttributes
-    , withVariant
+    ( Config, Variant(..), new, withAttributes, withVariant, view, viewAs
+    , icon, content
     )
 
-{-| Provides reusable conversation marker components intended for extraction into a standalone package.
+{-| Provides reusable conversation marker components.
 
 Ports the shadcn Base UI marker at commit `4baadbc6517070ae8f8feb2c97037adc2b305544`
 using the Nova style.
 
 This presentation set primarily targets human conversation. AI response, reasoning,
 source, and tool presentation belongs in dedicated AI components.
+
+@docs Config, Variant, new, withAttributes, withVariant, view, viewAs
+@docs icon, content
 
 -}
 

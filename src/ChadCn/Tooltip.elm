@@ -1,13 +1,9 @@
-module ChadCn.Tooltip exposing
-    ( Config
-    , Side(..)
-    , new
-    , view
-    , withContentAttributes
-    , withSide
-    )
+module ChadCn.Tooltip exposing (Config, Side(..), new, withContentAttributes, withSide, view)
 
-{-| Provides a shadcn Base UI and Nova-style tooltip intended for extraction into a standalone package.
+{-| Provides a shadcn Base UI and Nova-style tooltip.
+
+@docs Config, Side, new, withContentAttributes, withSide, view
+
 -}
 
 import Html exposing (Attribute, Html, div)

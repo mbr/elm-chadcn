@@ -1,17 +1,10 @@
-module ChadCn.Breadcrumb exposing
-    ( ellipsis
-    , item
-    , link
-    , list
-    , page
-    , separator
-    , separatorWithContent
-    , view
-    )
+module ChadCn.Breadcrumb exposing (view, list, item, link, page, separator, separatorWithContent, ellipsis)
 
-{-| Provides reusable breadcrumb components intended for extraction into a standalone package.
+{-| Provides reusable breadcrumb components.
 
 Ports the shadcn Base UI breadcrumb using the Nova style.
+
+@docs view, list, item, link, page, separator, separatorWithContent, ellipsis
 
 -}
 

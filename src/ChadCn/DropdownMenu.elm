@@ -1,36 +1,19 @@
 module ChadCn.DropdownMenu exposing
-    ( Config
-    , Entry
-    , Item
-    , ItemVariant(..)
-    , Model
-    , Msg
-    , dismiss
-    , group
-    , init
-    , isOpen
-    , item
-    , label
-    , new
-    , newItem
-    , separator
-    , shortcut
-    , subscriptions
-    , update
-    , view
-    , withAlign
-    , withAlignOffset
-    , withContent
-    , withContentAttributes
-    , withItemAttributes
-    , withItemDisabled
-    , withItemInset
-    , withItemVariant
-    , withSide
-    , withSideOffset
+    ( Config, Entry, Item, ItemVariant(..), Model, Msg, init, new
+    , withAlign, withAlignOffset, withContent, withContentAttributes
+    , withSide, withSideOffset, isOpen, dismiss, subscriptions, update, view
+    , newItem, withItemAttributes, withItemDisabled, withItemInset
+    , withItemVariant, item, group, label, separator, shortcut
     )
 
-{-| Provides a shadcn Base UI and Nova-style dropdown menu intended for extraction into a standalone package.
+{-| Provides a shadcn Base UI and Nova-style dropdown menu.
+
+@docs Config, Entry, Item, ItemVariant, Model, Msg, init, new
+@docs withAlign, withAlignOffset, withContent, withContentAttributes
+@docs withSide, withSideOffset, isOpen, dismiss, subscriptions, update, view
+@docs newItem, withItemAttributes, withItemDisabled, withItemInset
+@docs withItemVariant, item, group, label, separator, shortcut
+
 -}
 
 import Browser.Dom as Dom

@@ -1,20 +1,15 @@
 module ChadCn.Button exposing
-    ( Config
-    , NativeType(..)
-    , Size(..)
-    , Variant(..)
-    , asInputGroupButton
-    , new
-    , view
-    , withAttributes
-    , withDisabled
-    , withOnClick
-    , withSize
-    , withType
-    , withVariant
+    ( Config, NativeType(..), Size(..), Variant(..), new
+    , withAttributes, withDisabled, withOnClick, withSize, withType, withVariant
+    , view, asInputGroupButton
     )
 
-{-| Provides a reusable button component intended for extraction into a standalone package.
+{-| Provides a reusable button component.
+
+@docs Config, NativeType, Size, Variant, new
+@docs withAttributes, withDisabled, withOnClick, withSize, withType, withVariant
+@docs view, asInputGroupButton
+
 -}
 
 import Html exposing (Attribute, Html)

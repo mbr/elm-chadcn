@@ -1,31 +1,22 @@
 module ChadCn.Bubble exposing
-    ( Alignment(..)
-    , Config
-    , ReactionSide(..)
-    , ReactionsConfig
-    , Variant(..)
-    , content
-    , contentAs
-    , group
-    , new
-    , newReactions
-    , view
-    , viewReactions
-    , withAlignment
-    , withAttributes
-    , withReactionAlignment
-    , withReactionAttributes
-    , withReactionSide
-    , withVariant
+    ( Alignment(..), Config, ReactionSide(..), ReactionsConfig, Variant(..), new
+    , withAlignment, withAttributes, withVariant, view, content, contentAs, group
+    , newReactions, withReactionAlignment, withReactionAttributes
+    , withReactionSide, viewReactions
     )
 
-{-| Provides reusable conversation bubble components intended for extraction into a standalone package.
+{-| Provides reusable conversation bubble components.
 
 Ports the shadcn Base UI bubble at commit `4baadbc6517070ae8f8feb2c97037adc2b305544`
 using the Nova style.
 
 This presentation set primarily targets human conversation. AI response, reasoning,
 source, and tool presentation belongs in dedicated AI components.
+
+@docs Alignment, Config, ReactionSide, ReactionsConfig, Variant, new
+@docs withAlignment, withAttributes, withVariant, view, content, contentAs, group
+@docs newReactions, withReactionAlignment, withReactionAttributes
+@docs withReactionSide, viewReactions
 
 -}
 

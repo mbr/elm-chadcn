@@ -1,21 +1,15 @@
 module ChadCn.Input exposing
-    ( Config
-    , InputType(..)
-    , asInputGroupControl
-    , new
-    , view
-    , withAriaLabel
-    , withAttributes
-    , withAutocomplete
-    , withDisabled
-    , withInvalid
-    , withOnInput
-    , withPlaceholder
-    , withType
-    , withValue
+    ( Config, InputType(..), new
+    , withAriaLabel, withAttributes, withAutocomplete, withDisabled, withInvalid
+    , withOnInput, withPlaceholder, withType, withValue, view, asInputGroupControl
     )
 
-{-| Provides a reusable input component intended for extraction into a standalone package.
+{-| Provides a reusable input component.
+
+@docs Config, InputType, new
+@docs withAriaLabel, withAttributes, withAutocomplete, withDisabled, withInvalid
+@docs withOnInput, withPlaceholder, withType, withValue, view, asInputGroupControl
+
 -}
 
 import Html exposing (Attribute, Html)

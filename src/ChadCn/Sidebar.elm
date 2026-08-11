@@ -1,39 +1,23 @@
 module ChadCn.Sidebar exposing
-    ( Config
-    , Group
-    , Item
-    , MenuButton
-    , MenuButtonSize(..)
-    , MenuButtonVariant(..)
-    , State(..)
-    , addConfiguredItem
-    , addGroup
-    , addItem
-    , isExpanded
-    , menu
-    , menuItem
-    , new
-    , newGroup
-    , newItem
-    , newMenuButton
-    , toggle
-    , trigger
-    , view
-    , viewMenuButton
-    , withFooter
-    , withHeader
-    , withItemActive
-    , withItemIcon
-    , withMenuButtonActive
-    , withMenuButtonAttributes
-    , withMenuButtonSize
-    , withMenuButtonTooltip
-    , withMenuButtonVariant
-    , withNavigationLabel
-    , withRail
+    ( Config, Group, Item, MenuButton, MenuButtonSize(..), MenuButtonVariant(..), State(..)
+    , new, withFooter, withHeader, withNavigationLabel, withRail, view
+    , newGroup, addGroup, newItem, addConfiguredItem, addItem
+    , withItemActive, withItemIcon
+    , newMenuButton, withMenuButtonActive, withMenuButtonAttributes
+    , withMenuButtonSize, withMenuButtonTooltip, withMenuButtonVariant
+    , menu, menuItem, trigger, viewMenuButton, isExpanded, toggle
     )
 
-{-| Provides reusable shadcn Base UI and Nova-style sidebar components intended for extraction into a standalone package.
+{-| Provides reusable shadcn Base UI and Nova-style sidebar components.
+
+@docs Config, Group, Item, MenuButton, MenuButtonSize, MenuButtonVariant, State
+@docs new, withFooter, withHeader, withNavigationLabel, withRail, view
+@docs newGroup, addGroup, newItem, addConfiguredItem, addItem
+@docs withItemActive, withItemIcon
+@docs newMenuButton, withMenuButtonActive, withMenuButtonAttributes
+@docs withMenuButtonSize, withMenuButtonTooltip, withMenuButtonVariant
+@docs menu, menuItem, trigger, viewMenuButton, isExpanded, toggle
+
 -}
 
 import ChadCn.Icon as Icon

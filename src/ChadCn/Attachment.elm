@@ -1,34 +1,22 @@
 module ChadCn.Attachment exposing
-    ( Config
-    , Orientation(..)
-    , Size(..)
-    , State(..)
-    , action
-    , actionUsing
-    , actions
-    , content
-    , description
-    , group
-    , imageMedia
-    , media
-    , new
-    , title
-    , trigger
-    , triggerAs
-    , view
-    , withAttributes
-    , withOrientation
-    , withSize
-    , withState
+    ( Config, Orientation(..), Size(..), State(..), new
+    , withAttributes, withOrientation, withSize, withState, view
+    , title, description, content, media, imageMedia, action, actionUsing, actions
+    , group, trigger, triggerAs
     )
 
-{-| Provides reusable attachment components intended for extraction into a standalone package.
+{-| Provides reusable attachment components.
 
 Ports the shadcn Base UI attachment at commit `4baadbc6517070ae8f8feb2c97037adc2b305544`
 using the Nova style.
 
 This presentation set primarily targets human conversation. AI response, reasoning,
 source, and tool presentation belongs in dedicated AI components.
+
+@docs Config, Orientation, Size, State, new
+@docs withAttributes, withOrientation, withSize, withState, view
+@docs title, description, content, media, imageMedia, action, actionUsing, actions
+@docs group, trigger, triggerAs
 
 -}
 

@@ -1,9 +1,9 @@
-module ChadCn.Popup.Types exposing
-    ( Align(..)
-    , Side(..)
-    )
+module ChadCn.Popup.Types exposing (Align(..), Side(..))
 
 {-| Provides shared anchored-popup configuration values.
+
+@docs Align, Side
+
 -}
 
 

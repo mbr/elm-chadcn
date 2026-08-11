@@ -1,24 +1,18 @@
 module ChadCn.Message exposing
-    ( Alignment(..)
-    , Config
-    , avatar
-    , content
-    , footer
-    , group
-    , header
-    , new
-    , view
-    , withAlignment
-    , withAttributes
+    ( Alignment(..), Config, new, withAlignment, withAttributes, view
+    , avatar, header, content, footer, group
     )
 
-{-| Provides reusable message layout components intended for extraction into a standalone package.
+{-| Provides reusable message layout components.
 
 Ports the shadcn Base UI message at commit `4baadbc6517070ae8f8feb2c97037adc2b305544`
 using the Nova style.
 
 This presentation set primarily targets human conversation. AI response, reasoning,
 source, and tool presentation belongs in dedicated AI components.
+
+@docs Alignment, Config, new, withAlignment, withAttributes, view
+@docs avatar, header, content, footer, group
 
 -}
 

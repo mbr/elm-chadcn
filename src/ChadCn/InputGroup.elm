@@ -1,14 +1,9 @@
-module ChadCn.InputGroup exposing
-    ( Alignment(..)
-    , Config
-    , new
-    , view
-    , withAddon
-    , withAttributes
-    , withButton
-    )
+module ChadCn.InputGroup exposing (Alignment(..), Config, new, withAddon, withAttributes, withButton, view)
 
-{-| Provides a reusable input group component intended for extraction into a standalone package.
+{-| Provides a reusable input group component.
+
+@docs Alignment, Config, new, withAddon, withAttributes, withButton, view
+
 -}
 
 import ChadCn.Button as Button

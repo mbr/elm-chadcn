@@ -1,29 +1,17 @@
 module ChadCn.Tabs exposing
-    ( Config
-    , Model
-    , Msg
-    , Orientation(..)
-    , Tab
-    , Variant(..)
-    , addTab
-    , init
-    , new
-    , newTab
-    , selected
-    , setSelected
-    , update
-    , view
-    , withAttributes
-    , withListAttributes
-    , withOrientation
-    , withPanel
-    , withPanelAttributes
-    , withTabAttributes
-    , withTabDisabled
-    , withVariant
+    ( Config, Model, Msg, Orientation(..), Tab, Variant(..), init, new
+    , withAttributes, withListAttributes, withOrientation, withVariant
+    , newTab, addTab, withPanel, withPanelAttributes, withTabAttributes
+    , withTabDisabled, selected, setSelected, update, view
     )
 
-{-| Provides shadcn Base UI and Nova-style tabs intended for extraction into a standalone package.
+{-| Provides shadcn Base UI and Nova-style tabs.
+
+@docs Config, Model, Msg, Orientation, Tab, Variant, init, new
+@docs withAttributes, withListAttributes, withOrientation, withVariant
+@docs newTab, addTab, withPanel, withPanelAttributes, withTabAttributes
+@docs withTabDisabled, selected, setSelected, update, view
+
 -}
 
 import Browser.Dom as Dom

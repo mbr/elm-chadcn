@@ -1,33 +1,19 @@
 module ChadCn.Command exposing
-    ( Config
-    , Entry
-    , Item
-    , Model
-    , Msg
-    , dialog
-    , empty
-    , group
-    , highlightFirst
-    , init
-    , item
-    , new
-    , newItem
-    , separator
-    , shortcut
-    , update
-    , view
-    , withAttributes
-    , withContent
-    , withInputAttributes
-    , withInputPlaceholder
-    , withInputValue
-    , withItemAttributes
-    , withItemChecked
-    , withItemDisabled
-    , withListAttributes
+    ( Config, Entry, Item, Model, Msg, init, new
+    , withAttributes, withContent, withInputAttributes, withInputPlaceholder
+    , withInputValue, withListAttributes, update, view, highlightFirst
+    , newItem, withItemAttributes, withItemChecked, withItemDisabled, item
+    , empty, group, separator, shortcut, dialog
     )
 
-{-| Provides a shadcn Base UI and Nova-style command menu intended for extraction into a standalone package.
+{-| Provides a shadcn Base UI and Nova-style command menu.
+
+@docs Config, Entry, Item, Model, Msg, init, new
+@docs withAttributes, withContent, withInputAttributes, withInputPlaceholder
+@docs withInputValue, withListAttributes, update, view, highlightFirst
+@docs newItem, withItemAttributes, withItemChecked, withItemDisabled, item
+@docs empty, group, separator, shortcut, dialog
+
 -}
 
 import ChadCn.Dialog as Dialog

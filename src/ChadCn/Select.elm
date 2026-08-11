@@ -1,41 +1,23 @@
 module ChadCn.Select exposing
-    ( Config
-    , Entry
-    , Item
-    , Model
-    , Msg
-    , Size(..)
-    , addEntry
-    , group
-    , init
-    , isOpen
-    , item
-    , label
-    , new
-    , newItem
-    , selected
-    , separator
-    , setSelected
-    , subscriptions
-    , update
-    , view
-    , withAlign
-    , withAlignOffset
-    , withAriaLabel
-    , withContent
-    , withContentAttributes
-    , withDisabled
-    , withItemAttributes
-    , withItemContent
-    , withItemDisabled
-    , withPlaceholder
-    , withSide
-    , withSideOffset
-    , withSize
-    , withTriggerAttributes
+    ( Config, Entry, Item, Model, Msg, Size(..), init, new
+    , withAlign, withAlignOffset, withAriaLabel, withContent
+    , withContentAttributes, withDisabled, withPlaceholder, withSide
+    , withSideOffset, withSize, withTriggerAttributes
+    , addEntry, newItem, withItemAttributes, withItemContent, withItemDisabled
+    , item, group, label, separator
+    , isOpen, selected, setSelected, subscriptions, update, view
     )
 
-{-| Provides a shadcn Base UI and Nova-style select intended for extraction into a standalone package.
+{-| Provides a shadcn Base UI and Nova-style select.
+
+@docs Config, Entry, Item, Model, Msg, Size, init, new
+@docs withAlign, withAlignOffset, withAriaLabel, withContent
+@docs withContentAttributes, withDisabled, withPlaceholder, withSide
+@docs withSideOffset, withSize, withTriggerAttributes
+@docs addEntry, newItem, withItemAttributes, withItemContent, withItemDisabled
+@docs item, group, label, separator
+@docs isOpen, selected, setSelected, subscriptions, update, view
+
 -}
 
 import Browser.Dom as Dom

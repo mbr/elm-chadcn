@@ -1,14 +1,9 @@
-module ChadCn.Field exposing
-    ( Config
-    , Orientation(..)
-    , new
-    , view
-    , withAttributes
-    , withInvalid
-    , withOrientation
-    )
+module ChadCn.Field exposing (Config, Orientation(..), new, withAttributes, withInvalid, withOrientation, view)
 
-{-| Provides a reusable field component intended for extraction into a standalone package.
+{-| Provides a reusable field component.
+
+@docs Config, Orientation, new, withAttributes, withInvalid, withOrientation, view
+
 -}
 
 import Html exposing (Attribute, Html, div)

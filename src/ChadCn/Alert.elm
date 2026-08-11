@@ -1,18 +1,14 @@
 module ChadCn.Alert exposing
-    ( Config
-    , Variant(..)
-    , action
-    , description
-    , new
-    , title
-    , view
-    , withAttributes
-    , withVariant
+    ( Config, Variant(..), new, withAttributes, withVariant, view
+    , title, description, action
     )
 
-{-| Provides a reusable alert component intended for extraction into a standalone package.
+{-| Provides a reusable alert component.
 
 Ports the shadcn Base UI alert using the Nova style.
+
+@docs Config, Variant, new, withAttributes, withVariant, view
+@docs title, description, action
 
 -}
 

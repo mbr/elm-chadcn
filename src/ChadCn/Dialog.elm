@@ -1,27 +1,19 @@
 module ChadCn.Dialog exposing
-    ( Config
-    , Model
-    , Msg
-    , close
+    ( Config, Model, Msg, init, new
+    , withCloseButton, withContent, withContentAttributes, withDescription
+    , withInitialFocusId, withOnClose, withRestoreFocusId
+    , withVisuallyHiddenHeader, open, close, isOpen, subscriptions, update, view
     , footer
-    , init
-    , isOpen
-    , new
-    , open
-    , subscriptions
-    , update
-    , view
-    , withCloseButton
-    , withContent
-    , withContentAttributes
-    , withDescription
-    , withInitialFocusId
-    , withOnClose
-    , withRestoreFocusId
-    , withVisuallyHiddenHeader
     )
 
-{-| Provides a shadcn Base UI and Nova-style dialog intended for extraction into a standalone package.
+{-| Provides a shadcn Base UI and Nova-style dialog.
+
+@docs Config, Model, Msg, init, new
+@docs withCloseButton, withContent, withContentAttributes, withDescription
+@docs withInitialFocusId, withOnClose, withRestoreFocusId
+@docs withVisuallyHiddenHeader, open, close, isOpen, subscriptions, update, view
+@docs footer
+
 -}
 
 import ChadCn.Button as Button

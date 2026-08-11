@@ -1,27 +1,19 @@
 module ChadCn.AlertDialog exposing
-    ( Config
-    , Msg
-    , Size(..)
-    , focusInitial
-    , new
-    , subscriptions
-    , update
-    , view
-    , withAction
-    , withActionAttributes
-    , withActionDisabled
-    , withActionVariant
-    , withCancelAttributes
-    , withCancelContent
-    , withContent
-    , withContentAttributes
-    , withDescription
-    , withInitialFocusId
-    , withMedia
-    , withSize
+    ( Config, Msg, Size(..), new
+    , withAction, withActionAttributes, withActionDisabled, withActionVariant
+    , withCancelAttributes, withCancelContent, withContent, withContentAttributes
+    , withDescription, withInitialFocusId, withMedia, withSize
+    , focusInitial, subscriptions, update, view
     )
 
-{-| Provides a controlled shadcn Base UI and Nova-style alert dialog intended for extraction into a standalone package.
+{-| Provides a controlled shadcn Base UI and Nova-style alert dialog.
+
+@docs Config, Msg, Size, new
+@docs withAction, withActionAttributes, withActionDisabled, withActionVariant
+@docs withCancelAttributes, withCancelContent, withContent, withContentAttributes
+@docs withDescription, withInitialFocusId, withMedia, withSize
+@docs focusInitial, subscriptions, update, view
+
 -}
 
 import ChadCn.Button as Button

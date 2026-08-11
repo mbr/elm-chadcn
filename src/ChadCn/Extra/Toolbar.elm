@@ -1,16 +1,11 @@
-module ChadCn.Extra.Toolbar exposing
-    ( Config
-    , new
-    , view
-    , withAttributes
-    , withEnd
-    , withStart
-    )
+module ChadCn.Extra.Toolbar exposing (Config, new, withAttributes, withStart, withEnd, view)
 
-{-| Provides a reusable shadcn-style toolbar extension intended for extraction into a standalone package.
+{-| Provides a reusable shadcn-style toolbar extension.
 
 This component follows the toolbar composition used by shadcn blocks but is not
 an upstream shadcn primitive.
+
+@docs Config, new, withAttributes, withStart, withEnd, view
 
 -}
 

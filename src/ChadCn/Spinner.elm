@@ -1,8 +1,10 @@
-module ChadCn.Spinner exposing (Config, new, view, withAttributes, withClass)
+module ChadCn.Spinner exposing (Config, new, withAttributes, withClass, view)
 
-{-| Provides a reusable loading indicator intended for extraction into a standalone package.
+{-| Provides a reusable loading indicator.
 
 Ports the shadcn Base UI spinner using the Nova style.
+
+@docs Config, new, withAttributes, withClass, view
 
 -}
 

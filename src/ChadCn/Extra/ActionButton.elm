@@ -1,16 +1,11 @@
-module ChadCn.Extra.ActionButton exposing
-    ( Config
-    , new
-    , view
-    , withAttributes
-    , withDisabled
-    , withOnClick
-    )
+module ChadCn.Extra.ActionButton exposing (Config, new, withAttributes, withDisabled, withOnClick, view)
 
-{-| Provides a responsive shadcn-style action button extension intended for extraction into a standalone package.
+{-| Provides a responsive shadcn-style action button extension.
 
 This component follows the icon-and-label action used by shadcn blocks but is
 not an upstream shadcn primitive.
+
+@docs Config, new, withAttributes, withDisabled, withOnClick, view
 
 -}
 

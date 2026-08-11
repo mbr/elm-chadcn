@@ -1,33 +1,22 @@
 module ChadCn.Table exposing
-    ( Alignment(..)
-    , Column
-    , Config
-    , Model
-    , Wrapping(..)
-    , addColumn
-    , new
-    , newColumn
-    , view
-    , withAlignment
-    , withBodyAttributes
-    , withCaption
-    , withCellAttributes
-    , withCellRenderer
-    , withContainerAttributes
-    , withHeaderAttributes
-    , withHeading
-    , withHeadingAttributes
-    , withRowAttributes
-    , withRowHeading
-    , withTableAttributes
-    , withWrapping
+    ( Alignment(..), Column, Config, Model, Wrapping(..), new, addColumn, view
+    , newColumn, withAlignment, withCellAttributes, withCellRenderer
+    , withHeading, withHeadingAttributes, withRowHeading, withWrapping
+    , withBodyAttributes, withCaption, withContainerAttributes
+    , withHeaderAttributes, withRowAttributes, withTableAttributes
     )
 
-{-| Provides an extraction-ready table component.
+{-| Provides a table component.
 
 This ports the shadcn/ui Base UI Table component with the Nova style from
 <https://ui.shadcn.com/r/styles/base-nova/table.json>. The column API adds a
 typed projection over the upstream structural primitives.
+
+@docs Alignment, Column, Config, Model, Wrapping, new, addColumn, view
+@docs newColumn, withAlignment, withCellAttributes, withCellRenderer
+@docs withHeading, withHeadingAttributes, withRowHeading, withWrapping
+@docs withBodyAttributes, withCaption, withContainerAttributes
+@docs withHeaderAttributes, withRowAttributes, withTableAttributes
 
 -}
 
