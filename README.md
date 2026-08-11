@@ -39,8 +39,7 @@ subscriptions where needed.
 The components preserve the shadcn Base UI DOM structure, accessibility
 attributes, variants, sizes, and Nova defaults where those concepts apply.
 Their configuration and state APIs are idiomatic Elm rather than direct ports
-of the React APIs. `ChadCn.Table` adds typed column projections, and modules
-under `ChadCn.Extra` are local compositions rather than upstream primitives.
+of the React APIs.
 
 ### Styling
 
