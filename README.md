@@ -6,15 +6,9 @@ UI registry with the Nova style.
 
 ## Status
 
-This is an interim source distribution for Git subtree consumption. The goal is
-to turn it into a standard Elm package and publish it through the official Elm
-package registry. Until then, it intentionally has no `elm.json`; Elm
-applications cannot install private Git repositories as package dependencies.
-
-The repository root represents the `ChadCn` module directory: `Button.elm`
-declares `ChadCn.Button`, `Extra/Toolbar.elm` declares
-`ChadCn.Extra.Toolbar`, and so on. Elm does not require a parent `ChadCn.elm`
-module.
+This repository is the `mbr/elm-chadcn` Elm package. Component modules live
+under `src/ChadCn`; for example, `src/ChadCn/Button.elm` declares
+`ChadCn.Button`. There is no parent `ChadCn.elm` module.
 
 ## Components
 
@@ -26,23 +20,18 @@ The repository contains:
 - Button, field, input, input group, select, and textarea
 - Card and table
 - Command menu, dialog, dropdown menu, tabs, and tooltip
-- Icon catalog, shared popup positioning, sidebar, and spinner
+- Icon catalog, shared popup types, sidebar, and spinner
 - Higher-level action button, responsive tabs, and toolbar compositions under
   `ChadCn.Extra`
 
 ## Use
 
-Place the subtree beneath an Elm source directory at a path ending in
-`ChadCn`; for example, `src/ChadCn` when `src` is in `source-directories`:
+Install the package from the Elm package registry:
 
 ```console
-git remote add elm-chadcn git@github.com:mbr/elm-chadcn.git
-git subtree add --prefix=src/ChadCn elm-chadcn main --squash
+elm install mbr/elm-chadcn
 ```
 
-The modules depend on `elm/browser`, `elm/core`, `elm/html`, `elm/json`,
-`elm/svg`, `elm-community/html-extra` 3.4.0, `elm-community/list-extra`,
-`elm-community/maybe-extra`, and `mbr/elm-extras` 3.1.0.
 Import components through the `ChadCn` namespace:
 
 ```elm
@@ -61,14 +50,25 @@ Stateless components generally expose `new`, `withX`, and `view`. Stateful
 components additionally expose opaque models, messages, update functions, and
 subscriptions where needed.
 
+### Upstream relationship
+
+The components preserve the shadcn Base UI DOM structure, accessibility
+attributes, variants, sizes, and Nova defaults where those concepts apply.
+Their configuration and state APIs are idiomatic Elm rather than direct ports
+of the React APIs. `ChadCn.Table` adds typed column projections, and modules
+under `ChadCn.Extra` are local compositions rather than upstream primitives.
+
 ### Styling
 
 Components emit Tailwind utilities, semantic theme classes, and `cn-*` hooks.
-Ensure Tailwind scans the subtree; for Tailwind CSS v4, for example:
+Tailwind must scan the package's `src/ChadCn` directory in addition to the
+consumer's sources. The exact path depends on whether the package source is
+installed under `ELM_HOME`, supplied by Nix, or vendored locally. For a checkout
+of this repository, Tailwind CSS v4 can include it with:
 
 ```css
 @import "tailwindcss";
-@source "../src";
+@source "../elm-chadcn/src/ChadCn";
 ```
 
 The repository follows the [shadcn theme convention](https://ui.shadcn.com/docs/theming)
@@ -100,32 +100,26 @@ The full conventional shadcn scaffold additionally defines `chart-1` through
 ChadCn components do not consume those tokens, but defining them keeps a theme
 compatible with the wider shadcn ecosystem.
 
-### Update and contribute
-
-Pull updates using the same prefix and squash mode:
-
-```console
-git subtree pull --prefix=src/ChadCn elm-chadcn main --squash
-```
-
-Changes committed beneath the prefix can be pushed back with:
-
-```console
-git subtree push --prefix=src/ChadCn elm-chadcn main
-```
-
 ## Development
 
-Validate and format all modules with:
+Enter the Nix development environment with `direnv allow`, then run all package,
+unit, and headless-browser checks with:
 
 ```console
-elm-format --validate *.elm Extra/*.elm
-elm-format --yes *.elm Extra/*.elm
+./check.sh
 ```
 
-There is currently no standalone build or interaction test harness. Package
-metadata and independent checks will be added as part of preparing the library
-for publication.
+The checks validate formatting and generated package documentation, run the Elm
+unit tests, compile the browser fixture, and compare its interactions with the
+checked-in Chromium baseline. Run formatting after the checks pass:
+
+```console
+./format.sh
+```
+
+`nix build` runs the reproducible package build and non-browser checks used by
+CI. CI runs the browser checks from the pinned development environment because
+Chromium cannot run reliably inside a Nix build sandbox.
 
 ## License
 
