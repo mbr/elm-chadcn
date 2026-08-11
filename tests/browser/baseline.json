@@ -1,0 +1,136 @@
+{
+  "alert_escape_result": "alert:cancel",
+  "alert_focus_loop": [
+    "alert-test-action",
+    "alert-test-cancel",
+    "alert-test-action"
+  ],
+  "alert_initial_focus": "alert-test-cancel",
+  "alert_open_focus": "alert-test-cancel",
+  "alert_overlay_stays_open": true,
+  "dialog_escape": {
+    "focus": "open-dialog",
+    "result": "dialog:closed"
+  },
+  "dialog_focus_loop": [
+    "dialog-secondary",
+    "dialog-test-close",
+    "dialog-input",
+    "dialog-test-close"
+  ],
+  "dialog_initial_focus": "dialog-input",
+  "dialog_open_focus": "dialog-input",
+  "dialog_overlay_closes": "open-dialog",
+  "dropdown_escape_focus": "dropdown-test-trigger",
+  "dropdown_fallback_placement": {
+    "align": "start",
+    "anchorWidth": "",
+    "availableHeight": "",
+    "height": 140,
+    "left": 127,
+    "side": "top",
+    "style": "position: fixed; z-index: 50; left: 127px; top: 307px;",
+    "top": 307,
+    "transformOrigin": "",
+    "visible": true,
+    "width": 160
+  },
+  "dropdown_focus_sequence": [
+    "dropdown-test-item-0",
+    "dropdown-test-item-2",
+    "dropdown-test-item-3",
+    "dropdown-test-item-0",
+    "dropdown-test-item-3",
+    "dropdown-test-trigger"
+  ],
+  "dropdown_initial_highlight": "dropdown-test-item-0",
+  "dropdown_initial_placement": {
+    "align": "start",
+    "anchorWidth": "",
+    "availableHeight": "",
+    "height": 140,
+    "left": 127,
+    "side": "bottom",
+    "style": "position: fixed; z-index: 50; left: 127px; top: 133px;",
+    "top": 133,
+    "transformOrigin": "",
+    "visible": true,
+    "width": 160
+  },
+  "dropdown_item_ids": [
+    "dropdown-test-item-0",
+    "dropdown-test-item-1",
+    "dropdown-test-item-2",
+    "dropdown-test-item-3"
+  ],
+  "dropdown_keyboard_open_focus": "dropdown-test-trigger",
+  "dropdown_open_focus": "dropdown-test-trigger",
+  "dropdown_repositioned": {
+    "after": {
+      "align": "start",
+      "anchorWidth": "",
+      "availableHeight": "",
+      "height": 140,
+      "left": 527,
+      "side": "bottom",
+      "style": "position: fixed; z-index: 50; left: 527px; top: 133px;",
+      "top": 133,
+      "transformOrigin": "",
+      "visible": true,
+      "width": 160
+    },
+    "beforeLeft": 127
+  },
+  "dropdown_selection": "dropdown:delta",
+  "select_fallback_placement": {
+    "align": "end",
+    "anchorWidth": "",
+    "availableHeight": "",
+    "height": 128,
+    "left": 666,
+    "side": "left",
+    "style": "position: fixed; z-index: 50; left: 666px; top: 8px;",
+    "top": 8,
+    "transformOrigin": "",
+    "visible": true,
+    "width": 180
+  },
+  "select_focus_sequence": [
+    "select-test-item-2",
+    "select-test-item-3",
+    "select-test-item-0",
+    "select-test-item-7",
+    "select-test-item-0",
+    "select-test-trigger"
+  ],
+  "select_initial_highlight": "select-test-item-2",
+  "select_initial_placement": {
+    "align": "end",
+    "anchorWidth": "",
+    "availableHeight": "",
+    "height": 128,
+    "left": 504,
+    "side": "right",
+    "style": "position: fixed; z-index: 50; left: 504px; top: 8px;",
+    "top": 8,
+    "transformOrigin": "",
+    "visible": true,
+    "width": 180
+  },
+  "select_item_ids": [
+    "select-test-item-0",
+    "select-test-item-1",
+    "select-test-item-2",
+    "select-test-item-3",
+    "select-test-item-4",
+    "select-test-item-5",
+    "select-test-item-6",
+    "select-test-item-7"
+  ],
+  "select_open_focus": "select-test-trigger",
+  "select_scroll": {
+    "scrolled": true,
+    "up": true
+  },
+  "select_selection": "select:alpha"
+}

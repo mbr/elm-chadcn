@@ -1,0 +1,438 @@
+#!/usr/bin/env python3
+
+import argparse
+import json
+import shutil
+import socket
+import subprocess
+import sys
+import time
+import urllib.error
+import urllib.request
+from pathlib import Path
+
+ROOT = Path(__file__).parent
+ELEMENT_KEY = "element-6066-11e4-a52e-4f735466cecf"
+ARROW_DOWN = "\ue015"
+ARROW_UP = "\ue013"
+END = "\ue010"
+ESCAPE = "\ue00c"
+HOME = "\ue011"
+NULL = "\ue000"
+SHIFT = "\ue008"
+TAB = "\ue004"
+
+
+class Driver:
+    def __init__(self, port):
+        self.endpoint = f"http://127.0.0.1:{port}"
+        self.session = None
+
+    def request(self, method, path, payload=None):
+        data = None if payload is None else json.dumps(payload).encode()
+        request = urllib.request.Request(
+            self.endpoint + path,
+            data=data,
+            method=method,
+            headers={"Content-Type": "application/json"},
+        )
+        try:
+            with urllib.request.urlopen(request, timeout=10) as response:
+                result = json.load(response)
+        except urllib.error.HTTPError as error:
+            body = error.read().decode()
+            raise RuntimeError(f"WebDriver {method} {path} failed: {body}") from error
+        return result.get("value")
+
+    def start(self):
+        value = self.request(
+            "POST",
+            "/session",
+            {
+                "capabilities": {
+                    "alwaysMatch": {
+                        "browserName": "chrome",
+                        "goog:chromeOptions": {
+                            "args": [
+                                "--headless=new",
+                                "--no-sandbox",
+                                "--disable-dev-shm-usage",
+                                "--disable-gpu",
+                                "--window-size=1000,700",
+                            ]
+                        },
+                    }
+                }
+            },
+        )
+        self.session = value["sessionId"]
+        self.request(
+            "POST",
+            f"/session/{self.session}/window/rect",
+            {"width": 1000, "height": 700, "x": 0, "y": 0},
+        )
+
+    def stop(self):
+        if self.session is not None:
+            try:
+                self.request("DELETE", f"/session/{self.session}")
+            except Exception:
+                pass
+
+    def navigate(self, url):
+        self.request("POST", f"/session/{self.session}/url", {"url": url})
+
+    def execute(self, script, args=None):
+        return self.request(
+            "POST",
+            f"/session/{self.session}/execute/sync",
+            {"script": script, "args": args or []},
+        )
+
+    def find(self, selector):
+        return self.request(
+            "POST",
+            f"/session/{self.session}/element",
+            {"using": "css selector", "value": selector},
+        )[ELEMENT_KEY]
+
+    def click(self, selector):
+        element = self.find(selector)
+        self.request("POST", f"/session/{self.session}/element/{element}/click", {})
+
+    def keys(self, selector, value):
+        element = self.find(selector)
+        self.request(
+            "POST",
+            f"/session/{self.session}/element/{element}/value",
+            {"text": value, "value": list(value)},
+        )
+
+    def wait(self, script, timeout=3):
+        deadline = time.monotonic() + timeout
+        while time.monotonic() < deadline:
+            try:
+                value = self.execute(script)
+                if value:
+                    return value
+            except RuntimeError:
+                pass
+            time.sleep(0.02)
+        raise AssertionError(f"Timed out waiting for: {script}")
+
+
+def active(driver):
+    return driver.execute("return document.activeElement && document.activeElement.id;")
+
+
+def wait_active(driver, element_id):
+    driver.wait(f"return document.activeElement && document.activeElement.id === {json.dumps(element_id)};")
+    return active(driver)
+
+
+def force_focus(driver, element_id):
+    driver.execute("document.getElementById(arguments[0]).focus();", [element_id])
+    return wait_active(driver, element_id)
+
+
+def wait_absent(driver, selector):
+    driver.wait(f"return document.querySelector({json.dumps(selector)}) === null;")
+
+
+def popup_snapshot(driver, content_slot):
+    return driver.execute(
+        """
+        const content = document.querySelector(`[data-slot="${arguments[0]}"]`);
+        if (!content) return null;
+        const positioner = content.parentElement;
+        const rect = content.getBoundingClientRect();
+        const number = value => Math.round(value * 100) / 100;
+        return {
+          align: positioner.dataset.align,
+          side: positioner.dataset.side,
+          left: number(rect.left),
+          top: number(rect.top),
+          width: number(rect.width),
+          height: number(rect.height),
+          availableHeight: positioner.style.getPropertyValue('--available-height'),
+          anchorWidth: positioner.style.getPropertyValue('--anchor-width'),
+          transformOrigin: positioner.style.getPropertyValue('--transform-origin'),
+          visible: getComputedStyle(positioner).visibility !== 'hidden',
+          style: positioner.getAttribute('style') || ''
+        };
+        """,
+        [content_slot],
+    )
+
+
+def set_position(driver, selector, left, top):
+    driver.execute(
+        "const node = document.querySelector(arguments[0]);"
+        "node.style.left = arguments[1] + 'px'; node.style.top = arguments[2] + 'px';",
+        [selector, left, top],
+    )
+
+
+def outside_mousedown(driver):
+    driver.execute(
+        "document.body.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));"
+    )
+
+
+def result_text(driver):
+    return driver.execute("return document.querySelector('#result').textContent;")
+
+
+def run_tests(driver):
+    output = {}
+    dropdown_trigger = "#dropdown-test-trigger"
+    dropdown_content = '[data-slot="dropdown-menu-content"]'
+    select_trigger = "#select-test-trigger"
+    select_content = '[data-slot="select-content"]'
+
+    driver.click(dropdown_trigger)
+    driver.wait(
+        "return document.querySelector('[data-slot=\"dropdown-menu-content\"]')"
+        " && getComputedStyle(document.querySelector('[data-slot=\"dropdown-menu-content\"]').parentElement).visibility !== 'hidden';"
+    )
+    output["dropdown_open_focus"] = active(driver)
+    output["dropdown_initial_highlight"] = driver.execute(
+        "return document.querySelector('[data-slot=\"dropdown-menu-item\"][data-highlighted]').id;"
+    )
+    dropdown_focus = [force_focus(driver, "dropdown-test-item-0")]
+    output["dropdown_initial_placement"] = popup_snapshot(driver, "dropdown-menu-content")
+    output["dropdown_item_ids"] = driver.execute(
+        "return Array.from(document.querySelectorAll('[data-slot=\"dropdown-menu-item\"]'), node => node.id);"
+    )
+    driver.keys(":focus", ARROW_DOWN)
+    dropdown_focus.append(wait_active(driver, "dropdown-test-item-2"))
+    driver.keys(":focus", END)
+    dropdown_focus.append(wait_active(driver, "dropdown-test-item-3"))
+    driver.keys(":focus", ARROW_DOWN)
+    dropdown_focus.append(wait_active(driver, "dropdown-test-item-0"))
+    driver.keys(":focus", ARROW_UP)
+    dropdown_focus.append(wait_active(driver, "dropdown-test-item-3"))
+    driver.keys(":focus", "\ue007")
+    wait_absent(driver, dropdown_content)
+    driver.wait("return document.querySelector('#result').textContent === 'dropdown:delta';")
+    dropdown_focus.append(wait_active(driver, "dropdown-test-trigger"))
+    output["dropdown_focus_sequence"] = dropdown_focus
+    output["dropdown_selection"] = result_text(driver)
+
+    driver.keys(dropdown_trigger, ARROW_UP)
+    driver.wait("return document.querySelector('[data-slot=\"dropdown-menu-item\"][data-highlighted]')?.id === 'dropdown-test-item-3';")
+    driver.wait("return getComputedStyle(document.querySelector('[data-slot=\"dropdown-menu-content\"]').parentElement).visibility !== 'hidden';")
+    output["dropdown_keyboard_open_focus"] = active(driver)
+    force_focus(driver, "dropdown-test-item-3")
+    driver.keys(":focus", ESCAPE)
+    wait_absent(driver, dropdown_content)
+    output["dropdown_escape_focus"] = wait_active(driver, "dropdown-test-trigger")
+
+    set_position(driver, dropdown_trigger, 120, 450)
+    driver.click(dropdown_trigger)
+    driver.wait("return document.querySelector('[data-slot=\"dropdown-menu-content\"]')?.parentElement.dataset.side === 'top';")
+    output["dropdown_fallback_placement"] = popup_snapshot(driver, "dropdown-menu-content")
+    outside_mousedown(driver)
+    wait_absent(driver, dropdown_content)
+
+    set_position(driver, dropdown_trigger, 120, 100)
+    driver.click(dropdown_trigger)
+    driver.wait("const node = document.querySelector('[data-slot=\"dropdown-menu-content\"]'); return node && node.parentElement.style.visibility !== 'hidden';")
+    before_left = popup_snapshot(driver, "dropdown-menu-content")["left"]
+    set_position(driver, dropdown_trigger, 520, 100)
+    driver.execute("window.dispatchEvent(new Event('resize'));")
+    driver.wait(
+        f"const node = document.querySelector('[data-slot=\"dropdown-menu-content\"]');"
+        f"return node && getComputedStyle(node.parentElement).visibility !== 'hidden'"
+        f" && Math.abs(node.getBoundingClientRect().left - {before_left}) > 100;"
+    )
+    output["dropdown_repositioned"] = {
+        "beforeLeft": before_left,
+        "after": popup_snapshot(driver, "dropdown-menu-content"),
+    }
+    outside_mousedown(driver)
+    wait_absent(driver, dropdown_content)
+
+    driver.click(select_trigger)
+    driver.wait(
+        "return document.querySelector('[data-slot=\"select-content\"]')"
+        " && getComputedStyle(document.querySelector('[data-slot=\"select-content\"]').parentElement).visibility !== 'hidden';"
+    )
+    output["select_open_focus"] = active(driver)
+    output["select_initial_highlight"] = driver.execute(
+        "return document.querySelector('[data-slot=\"select-item\"][data-highlighted]').id;"
+    )
+    select_focus = [force_focus(driver, "select-test-item-2")]
+    output["select_initial_placement"] = popup_snapshot(driver, "select-content")
+    output["select_item_ids"] = driver.execute(
+        "return Array.from(document.querySelectorAll('[data-slot=\"select-item\"]'), node => node.id);"
+    )
+    driver.keys(":focus", ARROW_DOWN)
+    select_focus.append(wait_active(driver, "select-test-item-3"))
+    driver.keys(":focus", HOME)
+    select_focus.append(wait_active(driver, "select-test-item-0"))
+    driver.keys(":focus", ARROW_UP)
+    select_focus.append(wait_active(driver, "select-test-item-7"))
+    driver.keys(":focus", ARROW_DOWN)
+    select_focus.append(wait_active(driver, "select-test-item-0"))
+    driver.keys(":focus", "\ue007")
+    wait_absent(driver, select_content)
+    driver.wait("return document.querySelector('#result').textContent === 'select:alpha';")
+    select_focus.append(wait_active(driver, "select-test-trigger"))
+    output["select_focus_sequence"] = select_focus
+    output["select_selection"] = result_text(driver)
+
+    driver.click(select_trigger)
+    driver.wait("return document.querySelector('[data-slot=\"select-item\"][data-highlighted]')?.id === 'select-test-item-0';")
+    driver.wait("return getComputedStyle(document.querySelector('[data-slot=\"select-content\"]').parentElement).visibility !== 'hidden';")
+    force_focus(driver, "select-test-item-0")
+    driver.wait("return document.querySelector('[data-slot=\"select-scroll-down-button\"]') !== null;")
+    driver.click('[data-slot="select-scroll-down-button"]')
+    driver.wait("return document.querySelector('[data-slot=\"select-content\"]').scrollTop > 0;")
+    driver.wait("return document.querySelector('[data-slot=\"select-scroll-up-button\"]') !== null;")
+    output["select_scroll"] = driver.execute(
+        "const content = document.querySelector('[data-slot=\"select-content\"]');"
+        "return { scrolled: content.scrollTop > 0, up: !!document.querySelector('[data-slot=\"select-scroll-up-button\"]') };"
+    )
+    outside_mousedown(driver)
+    wait_absent(driver, select_content)
+
+    set_position(driver, select_trigger, 850, 100)
+    driver.click(select_trigger)
+    driver.wait("return document.querySelector('[data-slot=\"select-content\"]')?.parentElement.dataset.side === 'left';")
+    output["select_fallback_placement"] = popup_snapshot(driver, "select-content")
+    outside_mousedown(driver)
+    wait_absent(driver, select_content)
+
+    set_position(driver, select_trigger, 400, 100)
+    driver.click("#open-dialog")
+    driver.wait("return document.querySelector('[data-slot=\"dialog-content\"]') !== null;")
+    output["dialog_open_focus"] = active(driver)
+    output["dialog_initial_focus"] = force_focus(driver, "dialog-input")
+    dialog_focus = []
+    for expected in ["dialog-secondary", "dialog-test-close", "dialog-input"]:
+        driver.keys(":focus", TAB)
+        dialog_focus.append(wait_active(driver, expected))
+    driver.keys(":focus", SHIFT + TAB + NULL)
+    dialog_focus.append(wait_active(driver, "dialog-test-close"))
+    output["dialog_focus_loop"] = dialog_focus
+    driver.keys(":focus", ESCAPE)
+    wait_absent(driver, '[data-slot="dialog-content"]')
+    output["dialog_escape"] = {
+        "focus": wait_active(driver, "open-dialog"),
+        "result": driver.wait("return document.querySelector('#result').textContent === 'dialog:closed' && 'dialog:closed';"),
+    }
+
+    driver.click("#open-dialog")
+    driver.wait("return document.querySelector('[data-slot=\"dialog-content\"]') !== null;")
+    force_focus(driver, "dialog-input")
+    driver.execute(
+        "document.querySelector('[data-slot=\"dialog-overlay\"]').dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));"
+    )
+    wait_absent(driver, '[data-slot="dialog-content"]')
+    output["dialog_overlay_closes"] = wait_active(driver, "open-dialog")
+
+    driver.click("#open-alert")
+    driver.wait("return document.querySelector('[data-slot=\"alert-dialog-content\"]') !== null;")
+    output["alert_open_focus"] = active(driver)
+    output["alert_initial_focus"] = force_focus(driver, "alert-test-cancel")
+    alert_focus = []
+    driver.keys(":focus", TAB)
+    alert_focus.append(wait_active(driver, "alert-test-action"))
+    driver.keys(":focus", TAB)
+    alert_focus.append(wait_active(driver, "alert-test-cancel"))
+    driver.keys(":focus", SHIFT + TAB + NULL)
+    alert_focus.append(wait_active(driver, "alert-test-action"))
+    output["alert_focus_loop"] = alert_focus
+    driver.execute(
+        "document.querySelector('[data-slot=\"alert-dialog-overlay\"]').dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));"
+    )
+    output["alert_overlay_stays_open"] = bool(
+        driver.execute("return document.querySelector('[data-slot=\"alert-dialog-content\"]');")
+    )
+    driver.keys(":focus", ESCAPE)
+    wait_absent(driver, '[data-slot="alert-dialog-content"]')
+    output["alert_escape_result"] = driver.wait(
+        "return document.querySelector('#result').textContent === 'alert:cancel' && 'alert:cancel';"
+    )
+
+    return output
+
+
+def wait_for_server(url):
+    deadline = time.monotonic() + 5
+    while time.monotonic() < deadline:
+        try:
+            with urllib.request.urlopen(url, timeout=0.2):
+                return
+        except Exception:
+            time.sleep(0.05)
+    raise RuntimeError(f"Server did not start: {url}")
+
+
+def free_port():
+    with socket.socket() as listener:
+        listener.bind(("127.0.0.1", 0))
+        return listener.getsockname()[1]
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--baseline", action="store_true")
+    args = parser.parse_args()
+    chromedriver_path = shutil.which("chromedriver")
+    if chromedriver_path is None:
+        raise RuntimeError("chromedriver is not on PATH")
+
+    server_port = free_port()
+    webdriver_port = free_port()
+    server = subprocess.Popen(
+        [sys.executable, "-m", "http.server", str(server_port), "--bind", "127.0.0.1"],
+        cwd=ROOT,
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+    )
+    chromedriver = subprocess.Popen(
+        [chromedriver_path, f"--port={webdriver_port}", "--log-level=WARNING"],
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+    )
+    driver = Driver(webdriver_port)
+    test_url = f"http://127.0.0.1:{server_port}/index.html"
+    try:
+        wait_for_server(test_url)
+        deadline = time.monotonic() + 5
+        while time.monotonic() < deadline:
+            try:
+                driver.start()
+                break
+            except Exception:
+                time.sleep(0.05)
+        else:
+            raise RuntimeError("ChromeDriver did not start")
+        driver.navigate(test_url)
+        driver.wait("return document.querySelector('#result')?.textContent === 'ready';")
+        actual = run_tests(driver)
+        baseline_path = ROOT / "baseline.json"
+        if args.baseline:
+            baseline_path.write_text(json.dumps(actual, indent=2, sort_keys=True) + "\n")
+            print(f"Wrote {baseline_path}")
+        else:
+            expected = json.loads(baseline_path.read_text())
+            if actual != expected:
+                print("Expected:")
+                print(json.dumps(expected, indent=2, sort_keys=True))
+                print("Actual:")
+                print(json.dumps(actual, indent=2, sort_keys=True))
+                raise SystemExit(1)
+            print("Browser behavior matches baseline")
+    finally:
+        driver.stop()
+        chromedriver.terminate()
+        server.terminate()
+        chromedriver.wait(timeout=5)
+        server.wait(timeout=5)
+
+
+if __name__ == "__main__":
+    main()

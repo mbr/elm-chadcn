@@ -1,0 +1,21 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>elm-chadcn browser tests</title>
+  <style>
+    * { box-sizing: border-box; }
+    [data-slot="dropdown-menu-content"] { width: 160px; height: 140px; background: white; }
+    [data-slot="dropdown-menu-item"] { height: 28px; }
+    [data-slot="select-content"] { width: 180px; height: 128px; overflow-y: auto; background: white; }
+    [data-slot="select-item"] { height: 32px; }
+    [data-slot$="-overlay"] { background: rgba(0, 0, 0, 0.1); }
+    [data-slot$="-content"] { border: 1px solid black; }
+  </style>
+</head>
+<body>
+  <main id="app"></main>
+  <script src="elm.js"></script>
+  <script>Elm.Main.init({ node: document.getElementById('app') });</script>
+</body>
+</html>
