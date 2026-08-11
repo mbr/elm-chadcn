@@ -24,15 +24,13 @@ module ChadCn.Dialog exposing
 {-| Provides a shadcn Base UI and Nova-style dialog intended for extraction into a standalone package.
 -}
 
-import Browser.Dom as Dom
-import Browser.Events
 import ChadCn.Button as Button
 import ChadCn.Icon as Icon
+import ChadCn.Internal.FocusTrap as FocusTrap
 import Html exposing (Attribute, Html, div, h2, p, span)
 import Html.Attributes exposing (attribute, class, classList, id, tabindex)
 import Html.Events
 import Html.Extra
-import Json.Decode as Decode
 import Maybe.Extra
 import Task
 
@@ -177,7 +175,9 @@ withVisuallyHiddenHeader visuallyHidden (Config configuration) =
 open : Config msg -> Model -> ( Model, Cmd msg )
 open (Config configuration) (Model state) =
     ( Model { state | open = True }
-    , focus configuration.translate (initialFocusTarget configuration state.id)
+    , FocusTrap.focus
+        (configuration.translate FinishedFocus)
+        (initialFocusTarget configuration state.id)
     )
 
 
@@ -216,7 +216,9 @@ update ((Config configuration) as config) message model =
                     model
             in
             ( model
-            , focus configuration.translate (initialFocusTarget configuration state.id)
+            , FocusTrap.focus
+                (configuration.translate FinishedFocus)
+                (initialFocusTarget configuration state.id)
             )
 
         FocusedStart ->
@@ -225,7 +227,9 @@ update ((Config configuration) as config) message model =
                     model
             in
             ( model
-            , focus configuration.translate (lastFocusTarget configuration state.id)
+            , FocusTrap.focus
+                (configuration.translate FinishedFocus)
+                (lastFocusTarget configuration state.id)
             )
 
         PressedEscape ->
@@ -237,17 +241,7 @@ update ((Config configuration) as config) message model =
 subscriptions : Config msg -> Model -> Sub msg
 subscriptions (Config configuration) (Model state) =
     if state.open then
-        Browser.Events.onKeyDown
-            (Decode.field "key" Decode.string
-                |> Decode.andThen
-                    (\key ->
-                        if key == "Escape" then
-                            Decode.succeed (configuration.translate PressedEscape)
-
-                        else
-                            Decode.fail "Not a dialog dismissal key"
-                    )
-            )
+        FocusTrap.onEscape (configuration.translate PressedEscape)
 
     else
         Sub.none
@@ -314,12 +308,12 @@ viewPopup state (Config configuration) =
             ++ descriptionAttributes configuration.description state.id
             ++ configuration.contentAttributes
         )
-        ([ focusSentinel configuration.translate FocusedStart
+        ([ FocusTrap.sentinel (configuration.translate FocusedStart)
          , viewHeader state configuration
          ]
             ++ configuration.content
             ++ [ viewCloseButton configuration state.id
-               , focusSentinel configuration.translate FocusedEnd
+               , FocusTrap.sentinel (configuration.translate FocusedEnd)
                ]
         )
 
@@ -385,18 +379,6 @@ viewCloseButton configuration dialogId =
         |> Html.Extra.viewIf configuration.showCloseButton
 
 
-{-| Renders an invisible focus-loop boundary.
--}
-focusSentinel : (Msg -> msg) -> Msg -> Html msg
-focusSentinel translate message =
-    span
-        [ class "fixed size-px overflow-hidden opacity-0"
-        , tabindex 0
-        , Html.Events.onFocus (translate message)
-        ]
-        []
-
-
 {-| Returns the initial focus target.
 -}
 initialFocusTarget :
@@ -433,16 +415,8 @@ lastFocusTarget configuration dialogId =
 restoreFocus : { config | restoreFocusId : Maybe String, translate : Msg -> msg } -> Cmd msg
 restoreFocus configuration =
     configuration.restoreFocusId
-        |> Maybe.map (focus configuration.translate)
+        |> Maybe.map (FocusTrap.focus (configuration.translate FinishedFocus))
         |> Maybe.withDefault Cmd.none
-
-
-{-| Focuses an element and reports completion.
--}
-focus : (Msg -> msg) -> String -> Cmd msg
-focus translate elementId =
-    Dom.focus elementId
-        |> Task.attempt (always (translate FinishedFocus))
 
 
 {-| Routes a message through the Elm runtime.

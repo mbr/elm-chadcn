@@ -24,13 +24,10 @@ module ChadCn.AlertDialog exposing
 {-| Provides a controlled shadcn Base UI and Nova-style alert dialog intended for extraction into a standalone package.
 -}
 
-import Browser.Dom as Dom
-import Browser.Events
 import ChadCn.Button as Button
+import ChadCn.Internal.FocusTrap as FocusTrap
 import Html exposing (Attribute, Html, div, h2, p, text)
 import Html.Attributes exposing (attribute, class, id, tabindex)
-import Html.Events
-import Json.Decode as Decode
 import Maybe.Extra
 import Task
 
@@ -231,7 +228,8 @@ withSize size (Config configuration) =
 -}
 focusInitial : Config msg -> Cmd msg
 focusInitial (Config configuration) =
-    focus configuration.translate
+    FocusTrap.focus
+        (configuration.translate FinishedFocus)
         (initialFocusTarget configuration configuration.id)
 
 
@@ -247,11 +245,13 @@ update (Config configuration) message =
             Cmd.none
 
         FocusedEnd ->
-            focus configuration.translate
+            FocusTrap.focus
+                (configuration.translate FinishedFocus)
                 (initialFocusTarget configuration configuration.id)
 
         FocusedStart ->
-            focus configuration.translate
+            FocusTrap.focus
+                (configuration.translate FinishedFocus)
                 (lastFocusTarget configuration configuration.id)
 
         PressedEscape ->
@@ -262,17 +262,7 @@ update (Config configuration) message =
 -}
 subscriptions : Config msg -> Sub msg
 subscriptions (Config configuration) =
-    Browser.Events.onKeyDown
-        (Decode.field "key" Decode.string
-            |> Decode.andThen
-                (\key ->
-                    if key == "Escape" then
-                        Decode.succeed (configuration.translate PressedEscape)
-
-                    else
-                        Decode.fail "Not an alert dialog dismissal key"
-                )
-        )
+    FocusTrap.onEscape (configuration.translate PressedEscape)
 
 
 {-| Renders the alert dialog.
@@ -320,12 +310,12 @@ viewPopup dialogId (Config configuration) =
             ++ descriptionAttributes configuration.description dialogId
             ++ configuration.contentAttributes
         )
-        ([ focusSentinel configuration.translate FocusedStart
+        ([ FocusTrap.sentinel (configuration.translate FocusedStart)
          , viewHeader dialogId configuration
          ]
             ++ configuration.content
             ++ [ viewFooter dialogId configuration
-               , focusSentinel configuration.translate FocusedEnd
+               , FocusTrap.sentinel (configuration.translate FocusedEnd)
                ]
         )
 
@@ -432,18 +422,6 @@ viewAction dialogId action =
         |> Maybe.Extra.toList
 
 
-{-| Renders an invisible focus-loop boundary.
--}
-focusSentinel : (Msg -> msg) -> Msg -> Html msg
-focusSentinel translate message =
-    Html.span
-        [ class "fixed size-px overflow-hidden opacity-0"
-        , tabindex 0
-        , Html.Events.onFocus (translate message)
-        ]
-        []
-
-
 {-| Returns the initial focus target.
 -}
 initialFocusTarget : { config | initialFocusId : Maybe String } -> String -> String
@@ -461,14 +439,6 @@ lastFocusTarget configuration dialogId =
 
         Nothing ->
             cancelButtonId dialogId
-
-
-{-| Focuses an element and reports completion.
--}
-focus : (Msg -> msg) -> String -> Cmd msg
-focus translate elementId =
-    Dom.focus elementId
-        |> Task.attempt (always (translate FinishedFocus))
 
 
 {-| Routes a message through the Elm runtime.
