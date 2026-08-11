@@ -38,7 +38,7 @@ subscriptions where needed.
 
 ### Styling
 
-Components emit Tailwind utilities, semantic theme classes, and `cn-*` hooks.
+Components emit Tailwind utilities using semantic theme tokens.
 Tailwind must scan the package's `src/ChadCn` directory in addition to the
 consumer's sources. The exact path depends on whether the package source is
 installed under `ELM_HOME`, supplied by Nix, or vendored locally. For a checkout
