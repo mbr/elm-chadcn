@@ -71,7 +71,7 @@ view (Config configuration) =
         ([ attribute "data-orientation" (orientationName configuration.orientation)
          , attribute "data-slot" "field"
          , attribute "role" "group"
-         , class "cn-field data-[invalid=true]:text-destructive gap-2 group/field flex w-full"
+         , class "data-[invalid=true]:text-destructive gap-2 group/field flex w-full"
          , class (orientationClasses configuration.orientation)
          , Html.Attributes.Extra.attributeIf configuration.invalid
             (attribute "data-invalid" "true")
@@ -102,10 +102,10 @@ orientationClasses : Orientation -> String
 orientationClasses orientation =
     case orientation of
         Vertical ->
-            "cn-field-orientation-vertical flex-col *:w-full [&>.sr-only]:w-auto"
+            "flex-col *:w-full [&>.sr-only]:w-auto"
 
         Horizontal ->
-            "cn-field-orientation-horizontal flex-row items-center has-[>[data-slot=field-content]]:items-start *:data-[slot=field-label]:flex-auto has-[>[data-slot=field-content]]:[&>[role=checkbox],[role=radio]]:mt-px"
+            "flex-row items-center has-[>[data-slot=field-content]]:items-start *:data-[slot=field-label]:flex-auto has-[>[data-slot=field-content]]:[&>[role=checkbox],[role=radio]]:mt-px"
 
         Responsive ->
-            "cn-field-orientation-responsive flex-col *:w-full @md/field-group:flex-row @md/field-group:items-center @md/field-group:*:w-auto @md/field-group:has-[>[data-slot=field-content]]:items-start @md/field-group:*:data-[slot=field-label]:flex-auto [&>.sr-only]:w-auto @md/field-group:has-[>[data-slot=field-content]]:[&>[role=checkbox],[role=radio]]:mt-px"
+            "flex-col *:w-full @md/field-group:flex-row @md/field-group:items-center @md/field-group:*:w-auto @md/field-group:has-[>[data-slot=field-content]]:items-start @md/field-group:*:data-[slot=field-label]:flex-auto [&>.sr-only]:w-auto @md/field-group:has-[>[data-slot=field-content]]:[&>[role=checkbox],[role=radio]]:mt-px"

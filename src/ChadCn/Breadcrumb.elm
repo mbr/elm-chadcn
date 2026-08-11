@@ -21,7 +21,6 @@ view attributes content =
     nav
         ([ attribute "aria-label" "breadcrumb"
          , attribute "data-slot" "breadcrumb"
-         , class "cn-breadcrumb"
          ]
             ++ attributes
         )
@@ -34,7 +33,7 @@ list : List (Attribute msg) -> List (Html msg) -> Html msg
 list attributes content =
     ol
         ([ attribute "data-slot" "breadcrumb-list"
-         , class "cn-breadcrumb-list text-muted-foreground gap-1.5 text-sm flex flex-wrap items-center wrap-break-word"
+         , class "text-muted-foreground gap-1.5 text-sm flex flex-wrap items-center wrap-break-word"
          ]
             ++ attributes
         )
@@ -47,7 +46,7 @@ item : List (Attribute msg) -> List (Html msg) -> Html msg
 item attributes content =
     li
         ([ attribute "data-slot" "breadcrumb-item"
-         , class "cn-breadcrumb-item gap-1 inline-flex items-center"
+         , class "gap-1 inline-flex items-center"
          ]
             ++ attributes
         )
@@ -60,7 +59,7 @@ link : List (Attribute msg) -> List (Html msg) -> Html msg
 link attributes content =
     a
         ([ attribute "data-slot" "breadcrumb-link"
-         , class "cn-breadcrumb-link hover:text-foreground transition-colors"
+         , class "hover:text-foreground transition-colors"
          ]
             ++ attributes
         )
@@ -76,7 +75,7 @@ page attributes content =
          , attribute "role" "link"
          , attribute "aria-disabled" "true"
          , attribute "aria-current" "page"
-         , class "cn-breadcrumb-page text-foreground font-normal"
+         , class "text-foreground font-normal"
          ]
             ++ attributes
         )
@@ -99,7 +98,7 @@ separatorWithContent attributes content =
         ([ attribute "data-slot" "breadcrumb-separator"
          , attribute "role" "presentation"
          , attribute "aria-hidden" "true"
-         , class "cn-breadcrumb-separator [&>svg]:size-3.5"
+         , class "[&>svg]:size-3.5"
          ]
             ++ attributes
         )
@@ -114,7 +113,7 @@ ellipsis attributes =
         ([ attribute "data-slot" "breadcrumb-ellipsis"
          , attribute "role" "presentation"
          , attribute "aria-hidden" "true"
-         , class "cn-breadcrumb-ellipsis size-5 [&>svg]:size-4 flex items-center justify-center"
+         , class "size-5 [&>svg]:size-4 flex items-center justify-center"
          ]
             ++ attributes
         )

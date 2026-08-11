@@ -528,7 +528,7 @@ viewTrigger state configuration =
          , attribute "role" "combobox"
          , type_ "button"
          , disabled configuration.disabled
-         , class "cn-select-trigger border-input data-placeholder:text-muted-foreground dark:bg-input/30 dark:hover:bg-input/50 focus-visible:border-ring focus-visible:ring-ring/50 aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive dark:aria-invalid:border-destructive/50 gap-1.5 rounded-lg border bg-transparent py-2 pr-2 pl-2.5 text-sm transition-colors select-none focus-visible:ring-3 aria-invalid:ring-3 data-[size=default]:h-8 data-[size=sm]:h-7 data-[size=sm]:rounded-[min(var(--radius-md),10px)] *:data-[slot=select-value]:gap-1.5 [&_svg:not([class*='size-'])]:size-4 flex w-fit items-center justify-between whitespace-nowrap outline-none disabled:cursor-not-allowed disabled:opacity-50 *:data-[slot=select-value]:line-clamp-1 *:data-[slot=select-value]:flex *:data-[slot=select-value]:items-center [&_svg]:pointer-events-none [&_svg]:shrink-0"
+         , class "border-input data-placeholder:text-muted-foreground dark:bg-input/30 dark:hover:bg-input/50 focus-visible:border-ring focus-visible:ring-ring/50 aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive dark:aria-invalid:border-destructive/50 gap-1.5 rounded-lg border bg-transparent py-2 pr-2 pl-2.5 text-sm transition-colors select-none focus-visible:ring-3 aria-invalid:ring-3 data-[size=default]:h-8 data-[size=sm]:h-7 data-[size=sm]:rounded-[min(var(--radius-md),10px)] *:data-[slot=select-value]:gap-1.5 [&_svg:not([class*='size-'])]:size-4 flex w-fit items-center justify-between whitespace-nowrap outline-none disabled:cursor-not-allowed disabled:opacity-50 *:data-[slot=select-value]:line-clamp-1 *:data-[slot=select-value]:flex *:data-[slot=select-value]:items-center [&_svg]:pointer-events-none [&_svg]:shrink-0"
          , Html.Events.onClick (configuration.translate PressedTrigger)
          , Menu.triggerKeydown "Not a select trigger key"
             { first = configuration.translate (PressedTriggerKey SelectedOrFirst)
@@ -548,7 +548,7 @@ viewTrigger state configuration =
         )
         [ viewValue configuration.placeholder selectedItem
         , Icon.renderWith
-            [ SvgAttributes.class "cn-select-trigger-icon text-muted-foreground size-4 pointer-events-none" ]
+            [ SvgAttributes.class "text-muted-foreground size-4 pointer-events-none" ]
             Icon.ChevronDown
         ]
 
@@ -559,7 +559,7 @@ viewValue : Maybe String -> Maybe (Item msg) -> Html msg
 viewValue placeholder selectedItem =
     span
         [ attribute "data-slot" "select-value"
-        , class "cn-select-value flex flex-1 text-left"
+        , class "flex flex-1 text-left"
         ]
         (case selectedItem of
             Just (Item configuration) ->
@@ -618,7 +618,7 @@ viewPopup state (Config configuration) actualSide =
                , attribute "data-open" ""
                , attribute "data-align" (Popup.alignName configuration.align)
                , attribute "data-side" (Popup.sideName actualSide)
-               , class "cn-select-content bg-popover text-popover-foreground ring-foreground/10 min-w-36 rounded-lg shadow-md ring-1 cn-select-content-logical cn-menu-target cn-menu-translucent bg-popover/70 before:pointer-events-none before:absolute before:inset-0 before:-z-1 before:rounded-[inherit] before:backdrop-blur-2xl before:backdrop-saturate-150 **:data-[slot$=-item]:focus:bg-foreground/10 **:data-[slot$=-item]:data-highlighted:bg-foreground/10 **:data-[slot$=-separator]:bg-foreground/5 **:data-[slot$=-trigger]:focus:bg-foreground/10 **:data-[slot$=-trigger]:aria-expanded:bg-foreground/10! **:data-[variant=destructive]:focus:bg-foreground/10! **:data-[variant=destructive]:text-accent-foreground! **:data-[variant=destructive]:**:text-accent-foreground! relative isolate z-50 max-h-(--available-height) w-(--anchor-width) origin-(--transform-origin) overflow-x-hidden overflow-y-auto outline-none"
+               , class "bg-popover text-popover-foreground ring-foreground/10 min-w-36 rounded-lg shadow-md ring-1 cn-menu-target cn-menu-translucent bg-popover/70 before:pointer-events-none before:absolute before:inset-0 before:-z-1 before:rounded-[inherit] before:backdrop-blur-2xl before:backdrop-saturate-150 **:data-[slot$=-item]:focus:bg-foreground/10 **:data-[slot$=-item]:data-highlighted:bg-foreground/10 **:data-[slot$=-separator]:bg-foreground/5 **:data-[slot$=-trigger]:focus:bg-foreground/10 **:data-[slot$=-trigger]:aria-expanded:bg-foreground/10! **:data-[variant=destructive]:focus:bg-foreground/10! **:data-[variant=destructive]:text-accent-foreground! **:data-[variant=destructive]:**:text-accent-foreground! relative isolate z-50 max-h-(--available-height) w-(--anchor-width) origin-(--transform-origin) overflow-x-hidden overflow-y-auto outline-none"
                , Html.Events.on "scroll"
                     (Decode.succeed (configuration.translate RequestedViewportMeasurement))
                ]
@@ -683,7 +683,7 @@ viewEntry context entry =
                     ++ [ id groupId
                        , attribute "data-slot" "select-group"
                        , attribute "role" "group"
-                       , class "cn-select-group scroll-my-1 p-1"
+                       , class "scroll-my-1 p-1"
                        , Html.Attributes.Extra.attributeIf (List.any isLabel entries)
                             (attribute "aria-labelledby" groupLabelId)
                        ]
@@ -697,7 +697,7 @@ viewEntry context entry =
             div
                 (attributes
                     ++ [ attribute "data-slot" "select-label"
-                       , class "cn-select-label text-muted-foreground px-1.5 py-1 text-xs"
+                       , class "text-muted-foreground px-1.5 py-1 text-xs"
                        ]
                     ++ (context.groupLabelId
                             |> Maybe.map id
@@ -712,7 +712,7 @@ viewEntry context entry =
                     ++ [ attribute "data-slot" "select-separator"
                        , attribute "aria-orientation" "horizontal"
                        , attribute "role" "separator"
-                       , class "cn-select-separator bg-border -mx-1 my-1 h-px pointer-events-none"
+                       , class "bg-border -mx-1 my-1 h-px pointer-events-none"
                        ]
                 )
                 []
@@ -762,21 +762,21 @@ viewItem context index (Item configuration) =
                , attribute "aria-selected" (Extras.String.fromBoolLowercase isSelected)
                , attribute "role" "option"
                , tabindex -1
-               , class "cn-select-item focus:bg-accent focus:text-accent-foreground not-data-[variant=destructive]:focus:**:text-accent-foreground gap-1.5 rounded-md py-1 pr-8 pl-1.5 text-sm [&_svg:not([class*='size-'])]:size-4 *:[span]:last:flex *:[span]:last:items-center *:[span]:last:gap-2 relative flex w-full cursor-default items-center outline-hidden select-none data-disabled:pointer-events-none data-disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0"
+               , class "focus:bg-accent focus:text-accent-foreground not-data-[variant=destructive]:focus:**:text-accent-foreground gap-1.5 rounded-md py-1 pr-8 pl-1.5 text-sm [&_svg:not([class*='size-'])]:size-4 *:[span]:last:flex *:[span]:last:items-center *:[span]:last:gap-2 relative flex w-full cursor-default items-center outline-hidden select-none data-disabled:pointer-events-none data-disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0"
                ]
             ++ stateAttributes
         )
         [ span
             [ attribute "data-slot" "select-item-text"
-            , class "cn-select-item-text flex flex-1 gap-2 shrink-0 whitespace-nowrap"
+            , class "flex flex-1 gap-2 shrink-0 whitespace-nowrap"
             ]
             configuration.content
         , span
             [ attribute "data-slot" "select-item-indicator"
-            , class "cn-select-item-indicator pointer-events-none absolute right-2 flex size-4 items-center justify-center"
+            , class "pointer-events-none absolute right-2 flex size-4 items-center justify-center"
             ]
             [ Icon.renderWith
-                [ SvgAttributes.class "cn-select-item-indicator-icon pointer-events-none" ]
+                [ SvgAttributes.class "pointer-events-none" ]
                 Icon.Check
                 |> Html.Extra.viewIf isSelected
             ]
@@ -789,7 +789,7 @@ viewScrollUp : State -> (Msg -> msg) -> Html msg
 viewScrollUp state translate =
     div
         [ attribute "data-slot" "select-scroll-up-button"
-        , class "cn-select-scroll-up-button bg-popover z-10 flex cursor-default items-center justify-center py-1 [&_svg:not([class*='size-'])]:size-4 sticky top-0 w-full"
+        , class "bg-popover z-10 flex cursor-default items-center justify-center py-1 [&_svg:not([class*='size-'])]:size-4 sticky top-0 w-full"
         , Html.Events.onClick (translate (PressedScrollButton ScrollUp))
         ]
         [ Icon.render Icon.ChevronUp ]
@@ -802,7 +802,7 @@ viewScrollDown : State -> (Msg -> msg) -> Html msg
 viewScrollDown state translate =
     div
         [ attribute "data-slot" "select-scroll-down-button"
-        , class "cn-select-scroll-down-button bg-popover z-10 flex cursor-default items-center justify-center py-1 [&_svg:not([class*='size-'])]:size-4 sticky bottom-0 w-full"
+        , class "bg-popover z-10 flex cursor-default items-center justify-center py-1 [&_svg:not([class*='size-'])]:size-4 sticky bottom-0 w-full"
         , Html.Events.onClick (translate (PressedScrollButton ScrollDown))
         ]
         [ Icon.render Icon.ChevronDown ]

@@ -309,7 +309,7 @@ viewFooter maybeFooter =
                 div
                     [ attribute "data-slot" "sidebar-footer"
                     , attribute "data-sidebar" "footer"
-                    , class "cn-sidebar-footer gap-2 p-2 flex flex-col"
+                    , class "gap-2 p-2 flex flex-col"
                     ]
                     [ footer ]
             )
@@ -326,7 +326,7 @@ viewHeader maybeHeader =
                 div
                     [ attribute "data-slot" "sidebar-header"
                     , attribute "data-sidebar" "header"
-                    , class "cn-sidebar-header gap-2 p-2 flex flex-col"
+                    , class "gap-2 p-2 flex flex-col"
                     ]
                     [ sidebarHeader ]
             )
@@ -340,7 +340,7 @@ menu content =
     ul
         [ attribute "data-slot" "sidebar-menu"
         , attribute "data-sidebar" "menu"
-        , class "cn-sidebar-menu gap-0 flex w-full min-w-0 flex-col"
+        , class "gap-0 flex w-full min-w-0 flex-col"
         ]
         content
 
@@ -368,7 +368,7 @@ viewMenuButton (MenuButton configuration) =
                  , attribute "data-sidebar" "menu-button"
                  , attribute "data-size" (menuButtonSizeName configuration.size)
                  , type_ "button"
-                 , class "cn-sidebar-menu-button ring-sidebar-ring hover:bg-sidebar-accent hover:text-sidebar-accent-foreground active:bg-sidebar-accent active:text-sidebar-accent-foreground data-active:bg-sidebar-accent data-active:text-sidebar-accent-foreground data-open:hover:bg-sidebar-accent data-open:hover:text-sidebar-accent-foreground gap-2 rounded-md p-2 text-left text-sm transition-[width,height,padding] group-has-data-[sidebar=menu-action]/menu-item:pr-8 md:group-data-[collapsible=icon]:size-8! md:group-data-[collapsible=icon]:p-2! focus-visible:ring-2 data-active:font-medium peer/menu-button group/menu-button flex w-full items-center overflow-hidden outline-hidden disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50 [&_svg]:size-4 [&_svg]:shrink-0 [&>span:last-child]:truncate"
+                 , class "ring-sidebar-ring hover:bg-sidebar-accent hover:text-sidebar-accent-foreground active:bg-sidebar-accent active:text-sidebar-accent-foreground data-active:bg-sidebar-accent data-active:text-sidebar-accent-foreground data-open:hover:bg-sidebar-accent data-open:hover:text-sidebar-accent-foreground gap-2 rounded-md p-2 text-left text-sm transition-[width,height,padding] group-has-data-[sidebar=menu-action]/menu-item:pr-8 md:group-data-[collapsible=icon]:size-8! md:group-data-[collapsible=icon]:p-2! focus-visible:ring-2 data-active:font-medium peer/menu-button group/menu-button flex w-full items-center overflow-hidden outline-hidden disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50 [&_svg]:size-4 [&_svg]:shrink-0 [&>span:last-child]:truncate"
                  , class (menuButtonVariantClass configuration.variant)
                  , class (menuButtonSizeClass configuration.size)
                  , Html.Attributes.Extra.attributeIf configuration.active
@@ -401,13 +401,13 @@ menuButtonSizeClass : MenuButtonSize -> String
 menuButtonSizeClass size =
     case size of
         DefaultSize ->
-            "cn-sidebar-menu-button-size-default h-8 text-sm"
+            "h-8 text-sm"
 
         Small ->
-            "cn-sidebar-menu-button-size-sm h-7 text-xs"
+            "h-7 text-xs"
 
         Large ->
-            "cn-sidebar-menu-button-size-lg h-12 text-sm md:group-data-[collapsible=icon]:p-0!"
+            "h-12 text-sm md:group-data-[collapsible=icon]:p-0!"
 
 
 {-| Returns the attribute value for a sidebar menu button size.
@@ -431,10 +431,10 @@ menuButtonVariantClass : MenuButtonVariant -> String
 menuButtonVariantClass variant =
     case variant of
         DefaultVariant ->
-            "cn-sidebar-menu-button-variant-default hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
+            "hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
 
         Outline ->
-            "cn-sidebar-menu-button-variant-outline bg-background hover:bg-sidebar-accent hover:text-sidebar-accent-foreground shadow-[0_0_0_1px_var(--sidebar-border)] hover:shadow-[0_0_0_1px_var(--sidebar-accent)]"
+            "bg-background hover:bg-sidebar-accent hover:text-sidebar-accent-foreground shadow-[0_0_0_1px_var(--sidebar-border)] hover:shadow-[0_0_0_1px_var(--sidebar-accent)]"
 
 
 {-| Renders navigation when groups are configured.
@@ -504,7 +504,7 @@ viewItem state groupIndex itemIndex (Item configuration) =
                  , onClick configuration.onSelect
                  , attribute "data-slot" "sidebar-menu-button"
                  , attribute "data-sidebar" "menu-button"
-                 , class "cn-sidebar-menu-button ring-sidebar-ring hover:bg-sidebar-accent hover:text-sidebar-accent-foreground active:bg-sidebar-accent active:text-sidebar-accent-foreground data-active:bg-sidebar-accent data-active:text-sidebar-accent-foreground data-open:hover:bg-sidebar-accent data-open:hover:text-sidebar-accent-foreground gap-2 rounded-md p-2 text-left text-sm transition-[width,height,padding] group-has-data-[sidebar=menu-action]/menu-item:pr-8 md:group-data-[collapsible=icon]:size-8! md:group-data-[collapsible=icon]:p-2! focus-visible:ring-2 data-active:font-medium cn-sidebar-menu-button-size-default h-8 flex w-full items-center overflow-hidden outline-hidden [&_svg]:size-4 [&_svg]:shrink-0"
+                 , class "ring-sidebar-ring hover:bg-sidebar-accent hover:text-sidebar-accent-foreground active:bg-sidebar-accent active:text-sidebar-accent-foreground data-active:bg-sidebar-accent data-active:text-sidebar-accent-foreground data-open:hover:bg-sidebar-accent data-open:hover:text-sidebar-accent-foreground gap-2 rounded-md p-2 text-left text-sm transition-[width,height,padding] group-has-data-[sidebar=menu-action]/menu-item:pr-8 md:group-data-[collapsible=icon]:size-8! md:group-data-[collapsible=icon]:p-2! focus-visible:ring-2 data-active:font-medium h-8 flex w-full items-center overflow-hidden outline-hidden [&_svg]:size-4 [&_svg]:shrink-0"
                  , Html.Attributes.Extra.attributeIf configuration.active
                     (attribute "aria-current" "page")
                  , Html.Attributes.Extra.attributeIf configuration.active
