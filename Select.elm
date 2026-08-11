@@ -1,11 +1,9 @@
 module ChadCn.Select exposing
-    ( Align(..)
-    , Config
+    ( Config
     , Entry
     , Item
     , Model
     , Msg
-    , Side(..)
     , Size(..)
     , addEntry
     , group
@@ -43,9 +41,10 @@ module ChadCn.Select exposing
 import Browser.Dom as Dom
 import Browser.Events
 import ChadCn.Icon as Icon
+import ChadCn.Popup as Popup
 import Extras.String
 import Html exposing (Attribute, Html, button, div, span, text)
-import Html.Attributes exposing (attribute, class, disabled, id, style, tabindex, type_)
+import Html.Attributes exposing (attribute, class, disabled, id, tabindex, type_)
 import Html.Attributes.Extra
 import Html.Events
 import Html.Extra
@@ -54,23 +53,6 @@ import List.Extra
 import Maybe.Extra
 import Svg.Attributes as SvgAttributes
 import Task
-
-
-{-| Controls popup alignment along its anchor.
--}
-type Align
-    = Start
-    | Center
-    | End
-
-
-{-| Controls the preferred side of the popup.
--}
-type Side
-    = Top
-    | Bottom
-    | Left
-    | Right
 
 
 {-| Controls trigger sizing.
@@ -150,7 +132,7 @@ type Config msg
 {-| Holds values configured for a select.
 -}
 type alias ConfigValues msg =
-    { align : Align
+    { align : Popup.Align
     , alignOffset : Float
     , ariaLabel : Maybe String
     , content : List (Entry msg)
@@ -158,7 +140,7 @@ type alias ConfigValues msg =
     , disabled : Bool
     , onValueChange : String -> msg
     , placeholder : Maybe String
-    , side : Side
+    , side : Popup.Side
     , sideOffset : Float
     , size : Size
     , translate : Msg -> msg
@@ -219,17 +201,6 @@ type ScrollDirection
     | ScrollDown
 
 
-{-| Describes collision-adjusted popup placement.
--}
-type alias Placement =
-    { availableHeight : Float
-    , left : Float
-    , side : Side
-    , top : Float
-    , transformOrigin : String
-    }
-
-
 {-| Creates closed select state with a stable DOM identifier and optional value.
 -}
 init : String -> Maybe String -> Model
@@ -271,7 +242,7 @@ setSelected value (Model state) =
 new : (Msg -> msg) -> (String -> msg) -> Config msg
 new translate onValueChange =
     Config
-        { align = Center
+        { align = Popup.Center
         , alignOffset = 0
         , ariaLabel = Nothing
         , content = []
@@ -279,7 +250,7 @@ new translate onValueChange =
         , disabled = False
         , onValueChange = onValueChange
         , placeholder = Nothing
-        , side = Bottom
+        , side = Popup.Bottom
         , sideOffset = 4
         , size = Default
         , translate = translate
@@ -392,7 +363,7 @@ withContentAttributes attributes (Config configuration) =
 
 {-| Sets the popup alignment.
 -}
-withAlign : Align -> Config msg -> Config msg
+withAlign : Popup.Align -> Config msg -> Config msg
 withAlign align (Config configuration) =
     Config { configuration | align = align }
 
@@ -406,7 +377,7 @@ withAlignOffset offset (Config configuration) =
 
 {-| Sets the preferred popup side.
 -}
-withSide : Side -> Config msg -> Config msg
+withSide : Popup.Side -> Config msg -> Config msg
 withSide side (Config configuration) =
     Config { configuration | side = side }
 
@@ -669,57 +640,39 @@ triggerKeydown translate =
 viewPortal : State -> Config msg -> Html msg
 viewPortal state ((Config configuration) as config) =
     let
+        popupConfiguration =
+            popupConfig configuration
+
         maybePlacement =
-            Maybe.map2 (placement configuration) state.anchor state.popup
+            Maybe.map2 (Popup.placement popupConfiguration) state.anchor state.popup
 
         actualSide =
-            maybePlacement
-                |> Maybe.map .side
-                |> Maybe.withDefault configuration.side
+            Popup.actualSide popupConfiguration maybePlacement
     in
     div
         [ attribute "data-slot" "select-portal"
         , class "contents"
         ]
         [ div
-            (positionerAttributes configuration state maybePlacement actualSide)
+            (Popup.positionerAttributes popupConfiguration state.anchor maybePlacement)
             [ viewPopup state config actualSide ]
         ]
 
 
-{-| Returns popup positioner attributes.
+{-| Returns shared popup positioning configuration.
 -}
-positionerAttributes : ConfigValues msg -> State -> Maybe Placement -> Side -> List (Attribute msg)
-positionerAttributes configuration state maybePlacement actualSide =
-    [ class "isolate z-50 outline-none"
-    , attribute "data-open" ""
-    , attribute "data-align" (alignName configuration.align)
-    , attribute "data-side" (sideName actualSide)
-    , style "position" "fixed"
-    , style "z-index" "50"
-    ]
-        ++ (case ( state.anchor, maybePlacement ) of
-                ( Just anchor, Just popupPlacement ) ->
-                    [ style "left" (pixels popupPlacement.left)
-                    , style "top" (pixels popupPlacement.top)
-                    , style "--anchor-height" (pixels anchor.element.height)
-                    , style "--anchor-width" (pixels anchor.element.width)
-                    , style "--available-height" (pixels popupPlacement.availableHeight)
-                    , style "--available-width" (pixels anchor.viewport.width)
-                    , style "--transform-origin" popupPlacement.transformOrigin
-                    ]
-
-                _ ->
-                    [ style "left" "0"
-                    , style "top" "0"
-                    , style "visibility" "hidden"
-                    ]
-           )
+popupConfig : ConfigValues msg -> Popup.Config
+popupConfig configuration =
+    { align = configuration.align
+    , alignOffset = configuration.alignOffset
+    , side = configuration.side
+    , sideOffset = configuration.sideOffset
+    }
 
 
 {-| Renders the popup, scroll controls, and listbox.
 -}
-viewPopup : State -> Config msg -> Side -> Html msg
+viewPopup : State -> Config msg -> Popup.Side -> Html msg
 viewPopup state (Config configuration) actualSide =
     -- TODO: Restore the removed popup entry animation without external CSS.
     div
@@ -728,8 +681,8 @@ viewPopup state (Config configuration) actualSide =
                , attribute "data-slot" "select-content"
                , attribute "data-align-trigger" "true"
                , attribute "data-open" ""
-               , attribute "data-align" (alignName configuration.align)
-               , attribute "data-side" (sideName actualSide)
+               , attribute "data-align" (Popup.alignName configuration.align)
+               , attribute "data-side" (Popup.sideName actualSide)
                , class "cn-select-content bg-popover text-popover-foreground ring-foreground/10 min-w-36 rounded-lg shadow-md ring-1 cn-select-content-logical cn-menu-target cn-menu-translucent bg-popover/70 before:pointer-events-none before:absolute before:inset-0 before:-z-1 before:rounded-[inherit] before:backdrop-blur-2xl before:backdrop-saturate-150 **:data-[slot$=-item]:focus:bg-foreground/10 **:data-[slot$=-item]:data-highlighted:bg-foreground/10 **:data-[slot$=-separator]:bg-foreground/5 **:data-[slot$=-trigger]:focus:bg-foreground/10 **:data-[slot$=-trigger]:aria-expanded:bg-foreground/10! **:data-[variant=destructive]:focus:bg-foreground/10! **:data-[variant=destructive]:text-accent-foreground! **:data-[variant=destructive]:**:text-accent-foreground! relative isolate z-50 max-h-(--available-height) w-(--anchor-width) origin-(--transform-origin) overflow-x-hidden overflow-y-auto outline-none"
                , Html.Events.on "scroll"
                     (Decode.succeed (configuration.translate RequestedViewportMeasurement))
@@ -1335,245 +1288,6 @@ schedule message =
         |> Task.perform identity
 
 
-{-| Calculates collision-adjusted popup placement.
--}
-placement : ConfigValues msg -> Dom.Element -> Dom.Element -> Placement
-placement configuration anchor popup =
-    let
-        anchorBox =
-            anchor.element
-
-        anchorLeft =
-            anchorBox.x - anchor.viewport.x
-
-        anchorTop =
-            anchorBox.y - anchor.viewport.y
-
-        popupHeight =
-            popup.element.height
-
-        popupWidth =
-            popup.element.width
-
-        actualSide =
-            chooseSide configuration.side configuration.sideOffset anchorLeft anchorTop anchor popupWidth popupHeight
-
-        alignedLeft =
-            alignedPosition configuration.align configuration.alignOffset anchorLeft anchorBox.width popupWidth
-
-        alignedTop =
-            alignedPosition configuration.align configuration.alignOffset anchorTop anchorBox.height popupHeight
-
-        left =
-            case actualSide of
-                Left ->
-                    anchorLeft - popupWidth - configuration.sideOffset
-
-                Right ->
-                    anchorLeft + anchorBox.width + configuration.sideOffset
-
-                Top ->
-                    clampToViewport popupWidth anchor.viewport.width alignedLeft
-
-                Bottom ->
-                    clampToViewport popupWidth anchor.viewport.width alignedLeft
-
-        top =
-            case actualSide of
-                Top ->
-                    anchorTop - popupHeight - configuration.sideOffset
-
-                Bottom ->
-                    anchorTop + anchorBox.height + configuration.sideOffset
-
-                Left ->
-                    clampToViewport popupHeight anchor.viewport.height alignedTop
-
-                Right ->
-                    clampToViewport popupHeight anchor.viewport.height alignedTop
-    in
-    { availableHeight = max 0 (anchor.viewport.height - top - 5)
-    , left = clampToViewport popupWidth anchor.viewport.width left
-    , side = actualSide
-    , top = clampToViewport popupHeight anchor.viewport.height top
-    , transformOrigin = transformOrigin actualSide configuration.align
-    }
-
-
-{-| Chooses the preferred or opposite side according to available space.
--}
-chooseSide : Side -> Float -> Float -> Float -> Dom.Element -> Float -> Float -> Side
-chooseSide preferred offset anchorLeft anchorTop anchor popupWidth popupHeight =
-    let
-        leftSpace =
-            anchorLeft - offset
-
-        rightSpace =
-            anchor.viewport.width - anchorLeft - anchor.element.width - offset
-
-        topSpace =
-            anchorTop - offset
-
-        bottomSpace =
-            anchor.viewport.height - anchorTop - anchor.element.height - offset
-    in
-    case preferred of
-        Left ->
-            if popupWidth <= leftSpace then
-                Left
-
-            else if popupWidth <= rightSpace then
-                Right
-
-            else if popupHeight <= bottomSpace || bottomSpace >= topSpace then
-                Bottom
-
-            else
-                Top
-
-        Right ->
-            if popupWidth <= rightSpace then
-                Right
-
-            else if popupWidth <= leftSpace then
-                Left
-
-            else if popupHeight <= bottomSpace || bottomSpace >= topSpace then
-                Bottom
-
-            else
-                Top
-
-        Top ->
-            if popupHeight <= topSpace then
-                Top
-
-            else if popupHeight <= bottomSpace then
-                Bottom
-
-            else if popupWidth <= rightSpace || rightSpace >= leftSpace then
-                Right
-
-            else
-                Left
-
-        Bottom ->
-            if popupHeight <= bottomSpace then
-                Bottom
-
-            else if popupHeight <= topSpace then
-                Top
-
-            else if popupWidth <= rightSpace || rightSpace >= leftSpace then
-                Right
-
-            else
-                Left
-
-
-{-| Aligns a popup edge with its anchor.
--}
-alignedPosition : Align -> Float -> Float -> Float -> Float -> Float
-alignedPosition align offset anchorStart anchorSize popupSize =
-    case align of
-        Start ->
-            anchorStart + offset
-
-        Center ->
-            anchorStart + (anchorSize - popupSize) / 2 + offset
-
-        End ->
-            anchorStart + anchorSize - popupSize + offset
-
-
-{-| Keeps a popup coordinate inside the viewport.
--}
-clampToViewport : Float -> Float -> Float -> Float
-clampToViewport popupSize viewportSize coordinate =
-    clamp 5 (max 5 (viewportSize - popupSize - 5)) coordinate
-
-
-{-| Returns a placement transform origin.
--}
-transformOrigin : Side -> Align -> String
-transformOrigin side align =
-    case side of
-        Top ->
-            horizontalOrigin align ++ " bottom"
-
-        Bottom ->
-            horizontalOrigin align ++ " top"
-
-        Left ->
-            "right " ++ verticalOrigin align
-
-        Right ->
-            "left " ++ verticalOrigin align
-
-
-{-| Returns a horizontal alignment origin.
--}
-horizontalOrigin : Align -> String
-horizontalOrigin align =
-    case align of
-        Start ->
-            "left"
-
-        Center ->
-            "center"
-
-        End ->
-            "right"
-
-
-{-| Returns a vertical alignment origin.
--}
-verticalOrigin : Align -> String
-verticalOrigin align =
-    case align of
-        Start ->
-            "top"
-
-        Center ->
-            "center"
-
-        End ->
-            "bottom"
-
-
-{-| Returns an alignment's DOM value.
--}
-alignName : Align -> String
-alignName align =
-    case align of
-        Start ->
-            "start"
-
-        Center ->
-            "center"
-
-        End ->
-            "end"
-
-
-{-| Returns a side's DOM value.
--}
-sideName : Side -> String
-sideName side =
-    case side of
-        Top ->
-            "top"
-
-        Bottom ->
-            "bottom"
-
-        Left ->
-            "left"
-
-        Right ->
-            "right"
-
-
 {-| Returns a trigger size's DOM value.
 -}
 sizeName : Size -> String
@@ -1584,13 +1298,6 @@ sizeName size =
 
         Small ->
             "sm"
-
-
-{-| Formats a CSS pixel value.
--}
-pixels : Float -> String
-pixels value =
-    String.fromFloat value ++ "px"
 
 
 {-| Returns the trigger DOM identifier.

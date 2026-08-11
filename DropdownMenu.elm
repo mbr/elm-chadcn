@@ -1,12 +1,10 @@
 module ChadCn.DropdownMenu exposing
-    ( Align(..)
-    , Config
+    ( Config
     , Entry
     , Item
     , ItemVariant(..)
     , Model
     , Msg
-    , Side(..)
     , dismiss
     , group
     , init
@@ -37,9 +35,10 @@ module ChadCn.DropdownMenu exposing
 
 import Browser.Dom as Dom
 import Browser.Events
+import ChadCn.Popup as Popup
 import Extras.String
 import Html exposing (Attribute, Html, div, span)
-import Html.Attributes exposing (attribute, class, id, style, tabindex)
+import Html.Attributes exposing (attribute, class, id, tabindex)
 import Html.Attributes.Extra
 import Html.Events
 import Html.Extra
@@ -49,23 +48,15 @@ import Maybe.Extra
 import Task
 
 
-{-| Controls popup alignment along its anchor.
--}
-type Align
-    = Start
-    | Center
-    | End
-
-
 {-| Describes a dropdown menu and its contents.
 -}
 type Config msg
     = Config
-        { align : Align
+        { align : Popup.Align
         , alignOffset : Float
         , content : List (Entry msg)
         , contentAttributes : List (Attribute msg)
-        , side : Side
+        , side : Popup.Side
         , sideOffset : Float
         , translate : Msg -> msg
         , trigger : List (Attribute msg) -> Html msg
@@ -136,15 +127,6 @@ type Msg
     | StoppedPropagation
 
 
-{-| Controls the preferred side of the popup.
--}
-type Side
-    = Top
-    | Bottom
-    | Left
-    | Right
-
-
 {-| Describes an indexed menu item.
 -}
 type alias IndexedItem msg =
@@ -170,17 +152,6 @@ type MenuKey
 type OpenFocus
     = FirstItem
     | LastItem
-
-
-{-| Describes a collision-adjusted popup placement.
--}
-type alias Placement =
-    { availableHeight : Float
-    , left : Float
-    , side : Side
-    , top : Float
-    , transformOrigin : String
-    }
 
 
 {-| Tracks indexes while rendering menu content.
@@ -233,11 +204,11 @@ isOpen (Model state) =
 new : (Msg -> msg) -> (List (Attribute msg) -> Html msg) -> Config msg
 new translate trigger =
     Config
-        { align = Start
+        { align = Popup.Start
         , alignOffset = 0
         , content = []
         , contentAttributes = []
-        , side = Bottom
+        , side = Popup.Bottom
         , sideOffset = 4
         , translate = translate
         , trigger = trigger
@@ -246,7 +217,7 @@ new translate trigger =
 
 {-| Sets the popup's alignment.
 -}
-withAlign : Align -> Config msg -> Config msg
+withAlign : Popup.Align -> Config msg -> Config msg
 withAlign align (Config configuration) =
     Config { configuration | align = align }
 
@@ -277,7 +248,7 @@ withContentAttributes attributes (Config configuration) =
 
 {-| Sets the preferred side of the popup.
 -}
-withSide : Side -> Config msg -> Config msg
+withSide : Popup.Side -> Config msg -> Config msg
 withSide side (Config configuration) =
     Config { configuration | side = side }
 
@@ -526,67 +497,46 @@ triggerKeydown translate =
 viewPortal : State -> Config msg -> Html msg
 viewPortal state ((Config configuration) as config) =
     let
+        popupConfiguration =
+            popupConfig configuration
+
         maybePlacement =
-            Maybe.map2 (placement configuration) state.anchor state.popup
+            Maybe.map2 (Popup.placement popupConfiguration) state.anchor state.popup
 
         actualSide =
-            maybePlacement
-                |> Maybe.map .side
-                |> Maybe.withDefault configuration.side
+            Popup.actualSide popupConfiguration maybePlacement
     in
     div
         [ attribute "data-slot" "dropdown-menu-portal"
         , class "contents"
         ]
         [ div
-            (positionerAttributes configuration state maybePlacement actualSide)
+            (Popup.positionerAttributes popupConfiguration state.anchor maybePlacement)
             [ viewPopup state config actualSide ]
         ]
 
 
-{-| Returns popup positioner attributes.
+{-| Returns shared popup positioning configuration.
 -}
-positionerAttributes :
+popupConfig :
     { config
-        | align : Align
+        | align : Popup.Align
         , alignOffset : Float
-        , side : Side
+        , side : Popup.Side
         , sideOffset : Float
     }
-    -> State
-    -> Maybe Placement
-    -> Side
-    -> List (Attribute msg)
-positionerAttributes configuration state maybePlacement actualSide =
-    [ class "isolate z-50 outline-none"
-    , attribute "data-open" ""
-    , attribute "data-align" (alignName configuration.align)
-    , attribute "data-side" (sideName actualSide)
-    , style "position" "fixed"
-    , style "z-index" "50"
-    ]
-        ++ (case ( state.anchor, maybePlacement ) of
-                ( Just anchor, Just popupPlacement ) ->
-                    [ style "left" (pixels popupPlacement.left)
-                    , style "top" (pixels popupPlacement.top)
-                    , style "--anchor-height" (pixels anchor.element.height)
-                    , style "--anchor-width" (pixels anchor.element.width)
-                    , style "--available-height" (pixels popupPlacement.availableHeight)
-                    , style "--available-width" (pixels anchor.viewport.width)
-                    , style "--transform-origin" popupPlacement.transformOrigin
-                    ]
-
-                _ ->
-                    [ style "left" "0"
-                    , style "top" "0"
-                    , style "visibility" "hidden"
-                    ]
-           )
+    -> Popup.Config
+popupConfig configuration =
+    { align = configuration.align
+    , alignOffset = configuration.alignOffset
+    , side = configuration.side
+    , sideOffset = configuration.sideOffset
+    }
 
 
 {-| Renders the popup and its entries.
 -}
-viewPopup : State -> Config msg -> Side -> Html msg
+viewPopup : State -> Config msg -> Popup.Side -> Html msg
 viewPopup state (Config configuration) actualSide =
     let
         ( children, _ ) =
@@ -604,8 +554,8 @@ viewPopup state (Config configuration) actualSide =
             ++ [ id (contentId state.id)
                , attribute "data-slot" "dropdown-menu-content"
                , attribute "data-open" ""
-               , attribute "data-align" (alignName configuration.align)
-               , attribute "data-side" (sideName actualSide)
+               , attribute "data-align" (Popup.alignName configuration.align)
+               , attribute "data-side" (Popup.sideName actualSide)
                , attribute "aria-labelledby" (triggerId state.id)
                , attribute "role" "menu"
                , tabindex -1
@@ -1045,254 +995,6 @@ schedule message =
         |> Task.perform identity
 
 
-{-| Calculates collision-adjusted popup placement.
--}
-placement :
-    { config
-        | align : Align
-        , alignOffset : Float
-        , side : Side
-        , sideOffset : Float
-    }
-    -> Dom.Element
-    -> Dom.Element
-    -> Placement
-placement configuration anchor popup =
-    let
-        anchorBox =
-            anchor.element
-
-        anchorLeft =
-            anchorBox.x - anchor.viewport.x
-
-        anchorTop =
-            anchorBox.y - anchor.viewport.y
-
-        popupHeight =
-            popup.element.height
-
-        popupWidth =
-            popup.element.width
-
-        actualSide =
-            chooseSide configuration.side configuration.sideOffset anchorLeft anchorTop anchor popupWidth popupHeight
-
-        alignedLeft =
-            alignedPosition configuration.align configuration.alignOffset anchorLeft anchorBox.width popupWidth
-
-        alignedTop =
-            alignedPosition configuration.align configuration.alignOffset anchorTop anchorBox.height popupHeight
-
-        left =
-            case actualSide of
-                Left ->
-                    anchorLeft - popupWidth - configuration.sideOffset
-
-                Right ->
-                    anchorLeft + anchorBox.width + configuration.sideOffset
-
-                Top ->
-                    clampToViewport popupWidth anchor.viewport.width alignedLeft
-
-                Bottom ->
-                    clampToViewport popupWidth anchor.viewport.width alignedLeft
-
-        top =
-            case actualSide of
-                Top ->
-                    anchorTop - popupHeight - configuration.sideOffset
-
-                Bottom ->
-                    anchorTop + anchorBox.height + configuration.sideOffset
-
-                Left ->
-                    clampToViewport popupHeight anchor.viewport.height alignedTop
-
-                Right ->
-                    clampToViewport popupHeight anchor.viewport.height alignedTop
-    in
-    { availableHeight = max 0 (anchor.viewport.height - top - 5)
-    , left = clampToViewport popupWidth anchor.viewport.width left
-    , side = actualSide
-    , top = clampToViewport popupHeight anchor.viewport.height top
-    , transformOrigin = transformOrigin actualSide configuration.align
-    }
-
-
-{-| Chooses the preferred or opposite side according to available space.
--}
-chooseSide : Side -> Float -> Float -> Float -> Dom.Element -> Float -> Float -> Side
-chooseSide preferred offset anchorLeft anchorTop anchor popupWidth popupHeight =
-    let
-        leftSpace =
-            anchorLeft - offset
-
-        rightSpace =
-            anchor.viewport.width - anchorLeft - anchor.element.width - offset
-
-        topSpace =
-            anchorTop - offset
-
-        bottomSpace =
-            anchor.viewport.height - anchorTop - anchor.element.height - offset
-    in
-    case preferred of
-        Left ->
-            if popupWidth <= leftSpace then
-                Left
-
-            else if popupWidth <= rightSpace then
-                Right
-
-            else if popupHeight <= bottomSpace || bottomSpace >= topSpace then
-                Bottom
-
-            else
-                Top
-
-        Right ->
-            if popupWidth <= rightSpace then
-                Right
-
-            else if popupWidth <= leftSpace then
-                Left
-
-            else if popupHeight <= bottomSpace || bottomSpace >= topSpace then
-                Bottom
-
-            else
-                Top
-
-        Top ->
-            if popupHeight <= topSpace then
-                Top
-
-            else if popupHeight <= bottomSpace then
-                Bottom
-
-            else if popupWidth <= rightSpace || rightSpace >= leftSpace then
-                Right
-
-            else
-                Left
-
-        Bottom ->
-            if popupHeight <= bottomSpace then
-                Bottom
-
-            else if popupHeight <= topSpace then
-                Top
-
-            else if popupWidth <= rightSpace || rightSpace >= leftSpace then
-                Right
-
-            else
-                Left
-
-
-{-| Aligns a popup edge with its anchor.
--}
-alignedPosition : Align -> Float -> Float -> Float -> Float -> Float
-alignedPosition align offset anchorStart anchorSize popupSize =
-    case align of
-        Start ->
-            anchorStart + offset
-
-        Center ->
-            anchorStart + (anchorSize - popupSize) / 2 + offset
-
-        End ->
-            anchorStart + anchorSize - popupSize + offset
-
-
-{-| Keeps a popup coordinate inside the viewport.
--}
-clampToViewport : Float -> Float -> Float -> Float
-clampToViewport popupSize viewportSize coordinate =
-    clamp 5 (max 5 (viewportSize - popupSize - 5)) coordinate
-
-
-{-| Returns the CSS transform origin for a placement.
--}
-transformOrigin : Side -> Align -> String
-transformOrigin side align =
-    case side of
-        Top ->
-            horizontalOrigin align ++ " bottom"
-
-        Bottom ->
-            horizontalOrigin align ++ " top"
-
-        Left ->
-            "right " ++ verticalOrigin align
-
-        Right ->
-            "left " ++ verticalOrigin align
-
-
-{-| Returns the horizontal transform origin for an alignment.
--}
-horizontalOrigin : Align -> String
-horizontalOrigin align =
-    case align of
-        Start ->
-            "left"
-
-        Center ->
-            "center"
-
-        End ->
-            "right"
-
-
-{-| Returns the vertical transform origin for an alignment.
--}
-verticalOrigin : Align -> String
-verticalOrigin align =
-    case align of
-        Start ->
-            "top"
-
-        Center ->
-            "center"
-
-        End ->
-            "bottom"
-
-
-{-| Returns an alignment's DOM value.
--}
-alignName : Align -> String
-alignName align =
-    case align of
-        Start ->
-            "start"
-
-        Center ->
-            "center"
-
-        End ->
-            "end"
-
-
-{-| Returns a side's DOM value.
--}
-sideName : Side -> String
-sideName side =
-    case side of
-        Top ->
-            "top"
-
-        Bottom ->
-            "bottom"
-
-        Left ->
-            "left"
-
-        Right ->
-            "right"
-
-
 {-| Returns an item variant's DOM value.
 -}
 itemVariantName : ItemVariant -> String
@@ -1303,13 +1005,6 @@ itemVariantName variant =
 
         Destructive ->
             "destructive"
-
-
-{-| Formats a CSS pixel value.
--}
-pixels : Float -> String
-pixels value =
-    String.fromFloat value ++ "px"
 
 
 {-| Returns the trigger DOM identifier.

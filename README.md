@@ -26,7 +26,7 @@ The repository contains:
 - Button, field, input, input group, select, and textarea
 - Card and table
 - Command menu, dialog, dropdown menu, tabs, and tooltip
-- Icon catalog, sidebar, and spinner
+- Icon catalog, shared popup positioning, sidebar, and spinner
 - Higher-level action button, responsive tabs, and toolbar compositions under
   `ChadCn.Extra`
 
