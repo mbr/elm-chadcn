@@ -1,10 +1,8 @@
-module ChadCn.Popup exposing
-    ( Align(..)
-    , Config
+module ChadCn.Internal.Popup exposing
+    ( Config
     , Effect(..)
     , Event(..)
     , Placement
-    , Side(..)
     , State
     , actualSide
     , alignName
@@ -21,32 +19,16 @@ module ChadCn.Popup exposing
     , update
     )
 
-{-| Provides shared anchored-popup positioning.
+{-| Provides shared anchored-popup behavior.
 -}
 
 import Browser.Dom as Dom
 import Browser.Events
+import ChadCn.Popup.Types exposing (Align(..), Side(..))
 import Html exposing (Attribute)
 import Html.Attributes exposing (attribute, class, style)
 import Json.Decode as Decode
 import Task
-
-
-{-| Controls popup alignment along its anchor.
--}
-type Align
-    = Start
-    | Center
-    | End
-
-
-{-| Controls the preferred side of an anchored popup.
--}
-type Side
-    = Top
-    | Bottom
-    | Left
-    | Right
 
 
 {-| Describes anchored-popup positioning preferences.

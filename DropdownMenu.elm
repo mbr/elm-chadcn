@@ -35,7 +35,8 @@ module ChadCn.DropdownMenu exposing
 
 import Browser.Dom as Dom
 import ChadCn.Internal.Menu as Menu
-import ChadCn.Popup as Popup
+import ChadCn.Internal.Popup as Popup
+import ChadCn.Popup.Types as PopupTypes
 import Extras.String
 import Html exposing (Attribute, Html, div, span)
 import Html.Attributes exposing (attribute, class, id, tabindex)
@@ -52,11 +53,11 @@ import Task
 -}
 type Config msg
     = Config
-        { align : Popup.Align
+        { align : PopupTypes.Align
         , alignOffset : Float
         , content : List (Entry msg)
         , contentAttributes : List (Attribute msg)
-        , side : Popup.Side
+        , side : PopupTypes.Side
         , sideOffset : Float
         , translate : Msg -> msg
         , trigger : List (Attribute msg) -> Html msg
@@ -169,11 +170,11 @@ isOpen (Model state) =
 new : (Msg -> msg) -> (List (Attribute msg) -> Html msg) -> Config msg
 new translate trigger =
     Config
-        { align = Popup.Start
+        { align = PopupTypes.Start
         , alignOffset = 0
         , content = []
         , contentAttributes = []
-        , side = Popup.Bottom
+        , side = PopupTypes.Bottom
         , sideOffset = 4
         , translate = translate
         , trigger = trigger
@@ -182,7 +183,7 @@ new translate trigger =
 
 {-| Sets the popup's alignment.
 -}
-withAlign : Popup.Align -> Config msg -> Config msg
+withAlign : PopupTypes.Align -> Config msg -> Config msg
 withAlign align (Config configuration) =
     Config { configuration | align = align }
 
@@ -213,7 +214,7 @@ withContentAttributes attributes (Config configuration) =
 
 {-| Sets the preferred side of the popup.
 -}
-withSide : Popup.Side -> Config msg -> Config msg
+withSide : PopupTypes.Side -> Config msg -> Config msg
 withSide side (Config configuration) =
     Config { configuration | side = side }
 
@@ -475,9 +476,9 @@ viewPortal state ((Config configuration) as config) =
 -}
 popupConfig :
     { config
-        | align : Popup.Align
+        | align : PopupTypes.Align
         , alignOffset : Float
-        , side : Popup.Side
+        , side : PopupTypes.Side
         , sideOffset : Float
     }
     -> Popup.Config
@@ -491,7 +492,7 @@ popupConfig configuration =
 
 {-| Renders the popup and its entries.
 -}
-viewPopup : State -> Config msg -> Popup.Side -> Html msg
+viewPopup : State -> Config msg -> PopupTypes.Side -> Html msg
 viewPopup state (Config configuration) actualSide =
     let
         children =

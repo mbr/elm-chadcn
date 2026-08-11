@@ -41,7 +41,8 @@ module ChadCn.Select exposing
 import Browser.Dom as Dom
 import ChadCn.Icon as Icon
 import ChadCn.Internal.Menu as Menu
-import ChadCn.Popup as Popup
+import ChadCn.Internal.Popup as Popup
+import ChadCn.Popup.Types as PopupTypes
 import Extras.String
 import Html exposing (Attribute, Html, button, div, span, text)
 import Html.Attributes exposing (attribute, class, disabled, id, tabindex, type_)
@@ -127,7 +128,7 @@ type Config msg
 {-| Holds values configured for a select.
 -}
 type alias ConfigValues msg =
-    { align : Popup.Align
+    { align : PopupTypes.Align
     , alignOffset : Float
     , ariaLabel : Maybe String
     , content : List (Entry msg)
@@ -135,7 +136,7 @@ type alias ConfigValues msg =
     , disabled : Bool
     , onValueChange : String -> msg
     , placeholder : Maybe String
-    , side : Popup.Side
+    , side : PopupTypes.Side
     , sideOffset : Float
     , size : Size
     , translate : Msg -> msg
@@ -207,7 +208,7 @@ setSelected value (Model state) =
 new : (Msg -> msg) -> (String -> msg) -> Config msg
 new translate onValueChange =
     Config
-        { align = Popup.Center
+        { align = PopupTypes.Center
         , alignOffset = 0
         , ariaLabel = Nothing
         , content = []
@@ -215,7 +216,7 @@ new translate onValueChange =
         , disabled = False
         , onValueChange = onValueChange
         , placeholder = Nothing
-        , side = Popup.Bottom
+        , side = PopupTypes.Bottom
         , sideOffset = 4
         , size = Default
         , translate = translate
@@ -328,7 +329,7 @@ withContentAttributes attributes (Config configuration) =
 
 {-| Sets the popup alignment.
 -}
-withAlign : Popup.Align -> Config msg -> Config msg
+withAlign : PopupTypes.Align -> Config msg -> Config msg
 withAlign align (Config configuration) =
     Config { configuration | align = align }
 
@@ -342,7 +343,7 @@ withAlignOffset offset (Config configuration) =
 
 {-| Sets the preferred popup side.
 -}
-withSide : Popup.Side -> Config msg -> Config msg
+withSide : PopupTypes.Side -> Config msg -> Config msg
 withSide side (Config configuration) =
     Config { configuration | side = side }
 
@@ -624,7 +625,7 @@ popupConfig configuration =
 
 {-| Renders the popup, scroll controls, and listbox.
 -}
-viewPopup : State -> Config msg -> Popup.Side -> Html msg
+viewPopup : State -> Config msg -> PopupTypes.Side -> Html msg
 viewPopup state (Config configuration) actualSide =
     -- TODO: Restore the removed popup entry animation without external CSS.
     div
