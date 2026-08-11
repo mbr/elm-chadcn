@@ -6,6 +6,7 @@ import shutil
 import socket
 import subprocess
 import sys
+import tempfile
 import time
 import urllib.error
 import urllib.request
@@ -426,12 +427,24 @@ def main():
         stdout=subprocess.DEVNULL,
         stderr=subprocess.DEVNULL,
     )
+    chromedriver_log_file = tempfile.NamedTemporaryFile(
+        prefix="elm-chadcn-chromedriver-", suffix=".log", delete=False
+    )
+    chromedriver_log = Path(chromedriver_log_file.name)
+    chromedriver_log_file.close()
     chromedriver = subprocess.Popen(
-        [chromedriver_path, f"--port={webdriver_port}", "--log-level=WARNING"],
+        [
+            chromedriver_path,
+            f"--port={webdriver_port}",
+            "--verbose",
+            "--enable-chrome-logs",
+            f"--log-path={chromedriver_log}",
+        ],
         stdout=subprocess.DEVNULL,
         stderr=subprocess.DEVNULL,
     )
     driver = None
+    failed = True
     test_url = f"http://127.0.0.1:{server_port}/index.html"
     try:
         wait_for_server(test_url)
@@ -453,6 +466,7 @@ def main():
                 print(json.dumps(actual, indent=2, sort_keys=True))
                 raise SystemExit(1)
             print("Browser behavior matches baseline")
+        failed = False
     finally:
         if driver is not None:
             driver.stop()
@@ -460,6 +474,10 @@ def main():
         server.terminate()
         chromedriver.wait(timeout=5)
         server.wait(timeout=5)
+        if failed and chromedriver_log.exists():
+            print("ChromeDriver log:", file=sys.stderr)
+            print(chromedriver_log.read_text(errors="replace"), file=sys.stderr)
+        chromedriver_log.unlink(missing_ok=True)
 
 
 if __name__ == "__main__":
