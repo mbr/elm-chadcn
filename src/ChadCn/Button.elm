@@ -4,7 +4,9 @@ module ChadCn.Button exposing
     , view, asInputGroupButton
     )
 
-{-| Provides a reusable button component.
+{-| Provides a button component.
+
+The implementation follows the shadcn Base UI structure and Nova defaults.
 
 @docs Config, NativeType, Size, Variant, new
 @docs withAttributes, withDisabled, withOnClick, withSize, withType, withVariant

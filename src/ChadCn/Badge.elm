@@ -1,8 +1,8 @@
 module ChadCn.Badge exposing (Config, Variant(..), new, withAttributes, withVariant, view)
 
-{-| Provides a reusable badge component.
+{-| Provides a badge component.
 
-Ports the shadcn Base UI badge using the Nova style.
+The implementation follows the shadcn Base UI structure and Nova defaults.
 
 @docs Config, Variant, new, withAttributes, withVariant, view
 

@@ -3,9 +3,9 @@ module ChadCn.Card exposing
     , header, title, description, action, content, footer
     )
 
-{-| Provides reusable card components.
+{-| Provides card components.
 
-Ports the shadcn Base UI card using the Nova style.
+The implementation follows the shadcn Base UI structure and Nova defaults.
 
 @docs Config, Size, new, withAttributes, withSize, view
 @docs header, title, description, action, content, footer

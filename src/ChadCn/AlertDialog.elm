@@ -6,7 +6,9 @@ module ChadCn.AlertDialog exposing
     , focusInitial, subscriptions, update, view
     )
 
-{-| Provides a controlled shadcn Base UI and Nova-style alert dialog.
+{-| Provides a controlled alert dialog.
+
+The implementation follows the shadcn Base UI structure and Nova defaults.
 
 @docs Config, Msg, Size, new
 @docs withAction, withActionAttributes, withActionDisabled, withActionVariant

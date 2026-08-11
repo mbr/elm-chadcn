@@ -4,7 +4,9 @@ module ChadCn.Input exposing
     , withOnInput, withPlaceholder, withType, withValue, view, asInputGroupControl
     )
 
-{-| Provides a reusable input component.
+{-| Provides an input component.
+
+The implementation follows the shadcn Base UI structure and Nova defaults.
 
 @docs Config, InputType, new
 @docs withAriaLabel, withAttributes, withAutocomplete, withDisabled, withInvalid

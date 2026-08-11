@@ -3,18 +3,16 @@ module ChadCn.Marker exposing
     , icon, content
     )
 
-{-| Provides reusable conversation marker components.
+{-| Provides conversation marker components.
 
-Ports the shadcn Base UI marker at commit `4baadbc6517070ae8f8feb2c97037adc2b305544`
-using the Nova style.
-
-This presentation set primarily targets human conversation. AI response, reasoning,
-source, and tool presentation belongs in dedicated AI components.
+The implementation follows the shadcn Base UI structure and Nova defaults.
 
 @docs Config, Variant, new, withAttributes, withVariant, view, viewAs
 @docs icon, content
 
 -}
+
+-- Upstream: shadcn/ui Base Nova marker at 4baadbc6517070ae8f8feb2c97037adc2b305544.
 
 import Html exposing (Attribute, Html, div, span)
 import Html.Attributes exposing (attribute, class)

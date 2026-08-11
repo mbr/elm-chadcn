@@ -1,18 +1,15 @@
 module ChadCn.Icon exposing (Icon(..), render, renderWith)
 
-{-| Provides the abstract icon vocabulary used by shadcn/ui.
+{-| Provides the icon vocabulary used by ChadCn components.
 
-The constructors are derived from every Lucide icon placeholder in the
-shadcn/ui registry. Callers should treat these values as abstract shadcn icons,
-not as Lucide-specific values. Every icon currently renders using Lucide
-0.474.0 SVG geometry. A future implementation may map the same values to
-another icon library supported by shadcn/ui.
-
-Catalog source: shadcn/ui commit `d28738b183c5eaa69d8d540826e450f30d39ab6c`.
+Icons are represented independently of their renderer. Every icon currently
+uses Lucide 0.474.0 SVG geometry.
 
 @docs Icon, render, renderWith
 
 -}
+
+-- Catalog source: shadcn/ui at d28738b183c5eaa69d8d540826e450f30d39ab6c.
 
 import Html.Attributes as HtmlAttributes
 import Svg exposing (Attribute, Svg, circle, ellipse, line, path, polyline, rect, svg)

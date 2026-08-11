@@ -4,9 +4,9 @@ module ChadCn.Avatar exposing
     , withSize, update, view
     )
 
-{-| Provides a reusable avatar component.
+{-| Provides an avatar component.
 
-Ports the shadcn Base UI avatar using the Nova style.
+The implementation follows the shadcn Base UI structure and Nova defaults.
 
 @docs Config, Model, Msg, Size, init, new
 @docs withAttributes, withFallbackAttributes, withImage, withImageAttributes

@@ -5,13 +5,9 @@ module ChadCn.Attachment exposing
     , group, trigger, triggerAs
     )
 
-{-| Provides reusable attachment components.
+{-| Provides attachment components.
 
-Ports the shadcn Base UI attachment at commit `4baadbc6517070ae8f8feb2c97037adc2b305544`
-using the Nova style.
-
-This presentation set primarily targets human conversation. AI response, reasoning,
-source, and tool presentation belongs in dedicated AI components.
+The implementation follows the shadcn Base UI structure and Nova defaults.
 
 @docs Config, Orientation, Size, State, new
 @docs withAttributes, withOrientation, withSize, withState, view
@@ -19,6 +15,8 @@ source, and tool presentation belongs in dedicated AI components.
 @docs group, trigger, triggerAs
 
 -}
+
+-- Upstream: shadcn/ui Base Nova attachment at 4baadbc6517070ae8f8feb2c97037adc2b305544.
 
 import ChadCn.Button as Button
 import Html exposing (Attribute, Html, button, div, span)

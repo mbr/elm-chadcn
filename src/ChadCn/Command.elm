@@ -6,7 +6,9 @@ module ChadCn.Command exposing
     , empty, group, separator, shortcut, dialog
     )
 
-{-| Provides a shadcn Base UI and Nova-style command menu.
+{-| Provides a command menu.
+
+The implementation follows the shadcn Base UI structure and Nova defaults.
 
 @docs Config, Entry, Item, Model, Msg, init, new
 @docs withAttributes, withContent, withInputAttributes, withInputPlaceholder

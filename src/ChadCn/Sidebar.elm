@@ -8,7 +8,9 @@ module ChadCn.Sidebar exposing
     , menu, menuItem, trigger, viewMenuButton, isExpanded, toggle
     )
 
-{-| Provides reusable shadcn Base UI and Nova-style sidebar components.
+{-| Provides sidebar components.
+
+The implementation follows the shadcn Base UI structure and Nova defaults.
 
 @docs Config, Group, Item, MenuButton, MenuButtonSize, MenuButtonVariant, State
 @docs new, withFooter, withHeader, withNavigationLabel, withRail, view

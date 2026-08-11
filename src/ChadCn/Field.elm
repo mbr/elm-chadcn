@@ -1,6 +1,8 @@
 module ChadCn.Field exposing (Config, Orientation(..), new, withAttributes, withInvalid, withOrientation, view)
 
-{-| Provides a reusable field component.
+{-| Provides a field component.
+
+The implementation follows the shadcn Base UI structure and Nova defaults.
 
 @docs Config, Orientation, new, withAttributes, withInvalid, withOrientation, view
 

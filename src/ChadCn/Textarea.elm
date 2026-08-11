@@ -3,9 +3,9 @@ module ChadCn.Textarea exposing
     , withOnInput, withPlaceholder, withValue, view
     )
 
-{-| Provides a reusable textarea component.
+{-| Provides a textarea component.
 
-Ports the shadcn Base UI textarea using the Nova style.
+The implementation follows the shadcn Base UI structure and Nova defaults.
 
 @docs Config, new, withAriaLabel, withAttributes, withDisabled, withInvalid
 @docs withOnInput, withPlaceholder, withValue, view

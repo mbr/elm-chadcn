@@ -6,7 +6,9 @@ module ChadCn.Dialog exposing
     , footer
     )
 
-{-| Provides a shadcn Base UI and Nova-style dialog.
+{-| Provides a controlled dialog.
+
+The implementation follows the shadcn Base UI structure and Nova defaults.
 
 @docs Config, Model, Msg, init, new
 @docs withCloseButton, withContent, withContentAttributes, withDescription

@@ -1,6 +1,8 @@
 module ChadCn.Tooltip exposing (Config, Side(..), new, withContentAttributes, withSide, view)
 
-{-| Provides a shadcn Base UI and Nova-style tooltip.
+{-| Provides a tooltip.
+
+The implementation follows the shadcn Base UI structure and Nova defaults.
 
 @docs Config, Side, new, withContentAttributes, withSide, view
 

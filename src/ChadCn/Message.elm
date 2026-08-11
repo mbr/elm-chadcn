@@ -3,18 +3,16 @@ module ChadCn.Message exposing
     , avatar, header, content, footer, group
     )
 
-{-| Provides reusable message layout components.
+{-| Provides message layout components.
 
-Ports the shadcn Base UI message at commit `4baadbc6517070ae8f8feb2c97037adc2b305544`
-using the Nova style.
-
-This presentation set primarily targets human conversation. AI response, reasoning,
-source, and tool presentation belongs in dedicated AI components.
+The implementation follows the shadcn Base UI structure and Nova defaults.
 
 @docs Alignment, Config, new, withAlignment, withAttributes, view
 @docs avatar, header, content, footer, group
 
 -}
+
+-- Upstream: shadcn/ui Base Nova message at 4baadbc6517070ae8f8feb2c97037adc2b305544.
 
 import Html exposing (Attribute, Html, div)
 import Html.Attributes exposing (attribute, class)

@@ -5,13 +5,9 @@ module ChadCn.Bubble exposing
     , withReactionSide, viewReactions
     )
 
-{-| Provides reusable conversation bubble components.
+{-| Provides conversation bubble components.
 
-Ports the shadcn Base UI bubble at commit `4baadbc6517070ae8f8feb2c97037adc2b305544`
-using the Nova style.
-
-This presentation set primarily targets human conversation. AI response, reasoning,
-source, and tool presentation belongs in dedicated AI components.
+The implementation follows the shadcn Base UI structure and Nova defaults.
 
 @docs Alignment, Config, ReactionSide, ReactionsConfig, Variant, new
 @docs withAlignment, withAttributes, withVariant, view, content, contentAs, group
@@ -19,6 +15,8 @@ source, and tool presentation belongs in dedicated AI components.
 @docs withReactionSide, viewReactions
 
 -}
+
+-- Upstream: shadcn/ui Base Nova bubble at 4baadbc6517070ae8f8feb2c97037adc2b305544.
 
 import Html exposing (Attribute, Html, div)
 import Html.Attributes exposing (attribute, class)

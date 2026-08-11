@@ -5,7 +5,9 @@ module ChadCn.Tabs exposing
     , withTabDisabled, selected, setSelected, update, view
     )
 
-{-| Provides shadcn Base UI and Nova-style tabs.
+{-| Provides tabs.
+
+The implementation follows the shadcn Base UI structure and Nova defaults.
 
 @docs Config, Model, Msg, Orientation, Tab, Variant, init, new
 @docs withAttributes, withListAttributes, withOrientation, withVariant

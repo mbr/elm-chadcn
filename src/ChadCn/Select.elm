@@ -8,7 +8,9 @@ module ChadCn.Select exposing
     , isOpen, selected, setSelected, subscriptions, update, view
     )
 
-{-| Provides a shadcn Base UI and Nova-style select.
+{-| Provides a select.
+
+The implementation follows the shadcn Base UI structure and Nova defaults.
 
 @docs Config, Entry, Item, Model, Msg, Size, init, new
 @docs withAlign, withAlignOffset, withAriaLabel, withContent

@@ -6,11 +6,12 @@ module ChadCn.Extra.ResponsiveTabs exposing
     , isOpen, selected, setSelected, subscriptions, update, view
     )
 
-{-| Provides responsive tabs composed from shadcn tabs and select controls.
+{-| Provides a responsive view selector composed from `ChadCn.Tabs` and `ChadCn.Select`.
 
-This extension follows the responsive view selector used by shadcn blocks but
-is not an upstream shadcn primitive. It renders a select in narrow containers
-and tabs in wide containers while keeping both controls synchronized.
+This composition follows the responsive view selector used by shadcn blocks
+but is not an upstream shadcn primitive. It renders a select in narrow
+containers and tabs in wide containers while keeping both controls
+synchronized.
 
 @docs Config, Model, Msg, Option, init, new
 @docs addOption, newOption, withOptionDisabled, withOptions

@@ -6,11 +6,10 @@ module ChadCn.Table exposing
     , withHeaderAttributes, withRowAttributes, withTableAttributes
     )
 
-{-| Provides a table component.
+{-| Provides a typed table.
 
-This ports the shadcn/ui Base UI Table component with the Nova style from
-<https://ui.shadcn.com/r/styles/base-nova/table.json>. The column API adds a
-typed projection over the upstream structural primitives.
+The implementation follows the shadcn Base UI structure and Nova defaults. The
+column API adds a typed projection over the upstream structural primitives.
 
 @docs Alignment, Column, Config, Model, Wrapping, new, addColumn, view
 @docs newColumn, withAlignment, withCellAttributes, withCellRenderer
@@ -19,6 +18,8 @@ typed projection over the upstream structural primitives.
 @docs withHeaderAttributes, withRowAttributes, withTableAttributes
 
 -}
+
+-- Upstream: https://ui.shadcn.com/r/styles/base-nova/table.json
 
 import Html exposing (Attribute, Html, caption, div, table, tbody, td, th, thead, tr)
 import Html.Attributes exposing (attribute, class)

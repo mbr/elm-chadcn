@@ -1,6 +1,8 @@
 module ChadCn.InputGroup exposing (Alignment(..), Config, new, withAddon, withAttributes, withButton, view)
 
-{-| Provides a reusable input group component.
+{-| Provides an input group.
+
+The implementation follows the shadcn Base UI structure and Nova defaults.
 
 @docs Alignment, Config, new, withAddon, withAttributes, withButton, view
 

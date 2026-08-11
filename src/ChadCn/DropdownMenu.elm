@@ -6,7 +6,9 @@ module ChadCn.DropdownMenu exposing
     , withItemVariant, item, group, label, separator, shortcut
     )
 
-{-| Provides a shadcn Base UI and Nova-style dropdown menu.
+{-| Provides a dropdown menu.
+
+The implementation follows the shadcn Base UI structure and Nova defaults.
 
 @docs Config, Entry, Item, ItemVariant, Model, Msg, init, new
 @docs withAlign, withAlignOffset, withContent, withContentAttributes

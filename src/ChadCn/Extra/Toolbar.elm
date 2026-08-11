@@ -1,6 +1,6 @@
 module ChadCn.Extra.Toolbar exposing (Config, new, withAttributes, withStart, withEnd, view)
 
-{-| Provides a reusable shadcn-style toolbar extension.
+{-| Provides a toolbar composition for caller-owned controls.
 
 This component follows the toolbar composition used by shadcn blocks but is not
 an upstream shadcn primitive.

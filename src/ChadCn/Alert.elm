@@ -3,9 +3,9 @@ module ChadCn.Alert exposing
     , title, description, action
     )
 
-{-| Provides a reusable alert component.
+{-| Provides an alert component.
 
-Ports the shadcn Base UI alert using the Nova style.
+The implementation follows the shadcn Base UI structure and Nova defaults.
 
 @docs Config, Variant, new, withAttributes, withVariant, view
 @docs title, description, action
