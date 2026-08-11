@@ -9,7 +9,6 @@
   primitives.
 - `src/ChadCn/Internal/` contains implementation modules that are not exposed
   by the package.
-- There is intentionally no parent `ChadCn.elm` module.
 - This repository does not include its Tailwind theme, semantic design tokens,
   or component-layer CSS. Do not imply that it is independently styled.
 
@@ -67,8 +66,6 @@
 
 ## Workflow
 
-- Keep changes confined to this repository unless the task explicitly includes
-  a consuming application.
 - Run all package, unit, and browser checks with:
 
   ```console
