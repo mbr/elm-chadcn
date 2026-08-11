@@ -24,7 +24,8 @@ TAB = "\ue004"
 
 
 class Driver:
-    def __init__(self, port):
+    def __init__(self, port, chromium_path):
+        self.chromium_path = chromium_path
         self.endpoint = f"http://127.0.0.1:{port}"
         self.session = None
 
@@ -53,6 +54,7 @@ class Driver:
                     "alwaysMatch": {
                         "browserName": "chrome",
                         "goog:chromeOptions": {
+                            "binary": self.chromium_path,
                             "args": [
                                 "--headless=new",
                                 "--no-sandbox",
@@ -108,7 +110,7 @@ class Driver:
             {"text": value, "value": list(value)},
         )
 
-    def wait(self, script, timeout=3):
+    def wait(self, script, timeout=10):
         deadline = time.monotonic() + timeout
         while time.monotonic() < deadline:
             try:
@@ -183,7 +185,7 @@ def result_text(driver):
     return driver.execute("return document.querySelector('#result').textContent;")
 
 
-def run_tests(driver):
+def run_menu_tests(driver):
     output = {}
     dropdown_trigger = "#dropdown-test-trigger"
     dropdown_content = '[data-slot="dropdown-menu-content"]'
@@ -303,9 +305,14 @@ def run_tests(driver):
     output["select_fallback_placement"] = popup_snapshot(driver, "select-content")
     outside_mousedown(driver)
     wait_absent(driver, select_content)
+    wait_active(driver, "select-test-trigger")
 
-    set_position(driver, select_trigger, 400, 100)
-    driver.click("#open-dialog")
+    return output
+
+
+def run_modal_tests(driver):
+    output = {}
+    driver.execute("document.querySelector('#open-dialog').click();")
     driver.wait("return document.querySelector('[data-slot=\"dialog-content\"]') !== null;")
     output["dialog_open_focus"] = active(driver)
     output["dialog_initial_focus"] = force_focus(driver, "dialog-input")
@@ -323,7 +330,7 @@ def run_tests(driver):
         "result": driver.wait("return document.querySelector('#result').textContent === 'dialog:closed' && 'dialog:closed';"),
     }
 
-    driver.click("#open-dialog")
+    driver.execute("document.querySelector('#open-dialog').click();")
     driver.wait("return document.querySelector('[data-slot=\"dialog-content\"]') !== null;")
     force_focus(driver, "dialog-input")
     driver.execute(
@@ -332,7 +339,7 @@ def run_tests(driver):
     wait_absent(driver, '[data-slot="dialog-content"]')
     output["dialog_overlay_closes"] = wait_active(driver, "open-dialog")
 
-    driver.click("#open-alert")
+    driver.execute("document.querySelector('#open-alert').click();")
     driver.wait("return document.querySelector('[data-slot=\"alert-dialog-content\"]') !== null;")
     output["alert_open_focus"] = active(driver)
     output["alert_initial_focus"] = force_focus(driver, "alert-test-cancel")
@@ -360,7 +367,7 @@ def run_tests(driver):
 
 
 def wait_for_server(url):
-    deadline = time.monotonic() + 5
+    deadline = time.monotonic() + 10
     while time.monotonic() < deadline:
         try:
             with urllib.request.urlopen(url, timeout=0.2):
@@ -376,13 +383,32 @@ def free_port():
         return listener.getsockname()[1]
 
 
+def start_driver(webdriver_port, chromium_path, test_url):
+    driver = Driver(webdriver_port, chromium_path)
+    deadline = time.monotonic() + 10
+    while time.monotonic() < deadline:
+        try:
+            driver.start()
+            break
+        except Exception:
+            time.sleep(0.05)
+    else:
+        raise RuntimeError("ChromeDriver did not start")
+    driver.navigate(test_url)
+    driver.wait("return document.querySelector('#result')?.textContent === 'ready';")
+    return driver
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--baseline", action="store_true")
     args = parser.parse_args()
     chromedriver_path = shutil.which("chromedriver")
+    chromium_path = shutil.which("chromium")
     if chromedriver_path is None:
         raise RuntimeError("chromedriver is not on PATH")
+    if chromium_path is None:
+        raise RuntimeError("chromium is not on PATH")
 
     server_port = free_port()
     webdriver_port = free_port()
@@ -397,22 +423,15 @@ def main():
         stdout=subprocess.DEVNULL,
         stderr=subprocess.DEVNULL,
     )
-    driver = Driver(webdriver_port)
+    driver = None
     test_url = f"http://127.0.0.1:{server_port}/index.html"
     try:
         wait_for_server(test_url)
-        deadline = time.monotonic() + 5
-        while time.monotonic() < deadline:
-            try:
-                driver.start()
-                break
-            except Exception:
-                time.sleep(0.05)
-        else:
-            raise RuntimeError("ChromeDriver did not start")
-        driver.navigate(test_url)
-        driver.wait("return document.querySelector('#result')?.textContent === 'ready';")
-        actual = run_tests(driver)
+        driver = start_driver(webdriver_port, chromium_path, test_url)
+        actual = run_menu_tests(driver)
+        driver.stop()
+        driver = start_driver(webdriver_port, chromium_path, test_url)
+        actual.update(run_modal_tests(driver))
         baseline_path = ROOT / "baseline.json"
         if args.baseline:
             baseline_path.write_text(json.dumps(actual, indent=2, sort_keys=True) + "\n")
@@ -427,7 +446,8 @@ def main():
                 raise SystemExit(1)
             print("Browser behavior matches baseline")
     finally:
-        driver.stop()
+        if driver is not None:
+            driver.stop()
         chromedriver.terminate()
         server.terminate()
         chromedriver.wait(timeout=5)

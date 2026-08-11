@@ -69,19 +69,14 @@
 
 - Keep changes confined to this repository unless the task explicitly includes
   a consuming application.
-- Validate formatting with:
+- Run all package, unit, and browser checks with:
 
   ```console
-  elm-format --validate *.elm Extra/*.elm
+  ./check.sh
   ```
 
-- Run formatting after checks pass:
+- Run formatting after checks pass with:
 
   ```console
-  elm-format --yes *.elm Extra/*.elm
+  ./format.sh
   ```
-
-- Validate builds and interactions through an integration project until a
-  standalone harness exists.
-- When synchronizing with a consumer, use explicit Git subtree operations and
-  verify that only the intended `ChadCn` prefix changed.

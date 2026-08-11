@@ -133,7 +133,7 @@ view model =
             , type_ "button"
             , style "position" "fixed"
             , style "left" "20px"
-            , style "top" "500px"
+            , style "top" "300px"
             , onClick OpenDialog
             ]
             [ text "Open dialog" ]
@@ -143,7 +143,7 @@ view model =
             , type_ "button"
             , style "position" "fixed"
             , style "left" "140px"
-            , style "top" "500px"
+            , style "top" "300px"
             , onClick OpenAlert
             ]
             [ text "Open alert" ]

@@ -1,3 +1,4 @@
 /docs.json
 /elm-stuff/
-/tests/browser/elm.js
+/result
+/browser-tests/elm.js
