@@ -2,6 +2,7 @@ module Main exposing (main)
 
 import Browser
 import ChadCn.AlertDialog as AlertDialog
+import ChadCn.Command as Command
 import ChadCn.Dialog as Dialog
 import ChadCn.DropdownMenu as DropdownMenu
 import ChadCn.Popup.Types as Popup
@@ -13,8 +14,10 @@ import Html.Events exposing (onClick)
 
 type alias Model =
     { alertOpen : Bool
+    , command : Command.Model
     , dialog : Dialog.Model
     , dropdown : DropdownMenu.Model
+    , query : String
     , result : String
     , select : Select.Model
     }
@@ -25,6 +28,9 @@ type Msg
     | AlertCancelled
     | AlertMessage AlertDialog.Msg
     | CloseDialogResult
+    | CommandInput String
+    | CommandMessage Command.Msg
+    | CommandSelected String
     | DialogMessage Dialog.Msg
     | DropdownMessage DropdownMenu.Msg
     | DropdownSelected String
@@ -47,8 +53,10 @@ main =
 init : () -> ( Model, Cmd Msg )
 init _ =
     ( { alertOpen = False
+      , command = Command.init
       , dialog = Dialog.init "dialog-test"
       , dropdown = DropdownMenu.init "dropdown-test"
+      , query = "group"
       , result = "ready"
       , select = Select.init "select-test" (Just "gamma")
       }
@@ -70,6 +78,24 @@ update message model =
 
         CloseDialogResult ->
             ( { model | result = "dialog:closed" }, Cmd.none )
+
+        CommandInput query ->
+            ( { model
+                | query = query
+                , command = Command.highlightFirst (commandConfig query) model.command
+              }
+            , Cmd.none
+            )
+
+        CommandMessage commandMessage ->
+            let
+                ( nextCommand, effect ) =
+                    Command.update (commandConfig model.query) commandMessage model.command
+            in
+            ( { model | command = nextCommand }, effect )
+
+        CommandSelected value ->
+            ( { model | result = "command:" ++ value }, Cmd.none )
 
         DialogMessage dialogMessage ->
             let
@@ -152,6 +178,7 @@ view model =
 
           else
             text ""
+        , Command.view model.command (commandConfig model.query)
         , div [ id "result" ] [ text model.result ]
         ]
 
@@ -243,6 +270,38 @@ selectItem value disabled =
         |> Select.withItemContent [ text value ]
         |> Select.withItemDisabled disabled
         |> Select.item
+
+
+{-| Exercises grouped results and a caller-positioned final option.
+-}
+commandConfig : String -> Command.Config Msg
+commandConfig query =
+    let
+        results =
+            [ "alpha", "beta", "gamma", "delta", "epsilon" ]
+                |> List.filter (\label -> String.contains query ("group " ++ label))
+                |> List.map result
+
+        result label =
+            Command.newItem label
+                label
+                (CommandSelected label)
+                [ div []
+                    [ div [] [ text label ]
+                    , div [] [ text "Details" ]
+                    , div [] [ text "Description" ]
+                    ]
+                ]
+                |> Command.withItemDisabled (label == "beta")
+    in
+    Command.new "command-test" CommandMessage CommandInput
+        |> Command.withInputValue query
+        |> Command.withContent
+            [ Command.group [] [ text "Group" ] results
+            , Command.newItem "action" "Action" (CommandSelected "action") [ text "Action" ]
+                |> Command.withItemAttributes [ style "position" "sticky", style "bottom" "0" ]
+                |> Command.item
+            ]
 
 
 dialogConfig : Dialog.Config Msg

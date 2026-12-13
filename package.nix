@@ -9,7 +9,7 @@
 
 stdenvNoCC.mkDerivation {
   pname = "elm-chadcn";
-  version = "1.0.0";
+  version = (builtins.fromJSON (builtins.readFile ./elm.json)).version;
 
   src = lib.fileset.toSource {
     root = ./.;

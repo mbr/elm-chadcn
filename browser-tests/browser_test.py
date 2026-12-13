@@ -111,6 +111,19 @@ class Driver:
             {"text": value, "value": list(value)},
         )
 
+    def mouse(self, selector, wheel=0):
+        """Move the mouse or turn the wheel over an element's center."""
+        origin = {ELEMENT_KEY: self.find(selector)}
+        if wheel:
+            action = {"type": "scroll", "deltaX": 0, "deltaY": wheel}
+        else:
+            action = {"type": "pointerMove"}
+        action.update(origin=origin, x=0, y=0, duration=0)
+        source = "wheel" if wheel else "pointer"
+        self.request("POST", f"/session/{self.session}/actions", {
+            "actions": [{"type": source, "id": source, "actions": [action]}]
+        })
+
     def wait(self, script, timeout=10):
         deadline = time.monotonic() + timeout
         while time.monotonic() < deadline:
@@ -319,6 +332,110 @@ def run_menu_tests(driver):
     return output
 
 
+def wait_command(driver, expected):
+    """Check focus and the whole selected row, including possible footer overlap."""
+    driver.wait(f"""
+        const input = document.querySelector('#command-test-input');
+        const list = document.querySelector('#command-test-list');
+        const selected = list.querySelector('[aria-selected=true]');
+        if (input !== document.activeElement || selected?.id !== 'command-test-item-{expected}'
+            || input.getAttribute('aria-activedescendant') !== selected.id) return false;
+        const row = selected.getBoundingClientRect();
+        const bounds = list.getBoundingClientRect();
+        const last = list.lastElementChild;
+        return row.top >= bounds.top && row.bottom <= bounds.bottom
+            && (selected === last || row.bottom <= last.getBoundingClientRect().top);
+    """)
+
+
+def interrupt_command_scroll(driver, interrupt):
+    """Interrupt a keyboard reveal after measurement but before the next paint."""
+    driver.execute("""
+        const input = document.activeElement;
+        input.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowUp', bubbles: true }));
+        return new Promise(resolve => requestAnimationFrame(() => {
+            """ + interrupt + """
+            requestAnimationFrame(() => requestAnimationFrame(resolve));
+        }));
+    """)
+    assert driver.execute("return document.querySelector('#command-test-list').scrollTop") == 0
+
+
+def run_command_tests(driver):
+    """Exercise keyboard scrolling with a stationary pointer, then resume manual input."""
+    driver.execute("document.body.style.height = '200vh';")
+    driver.click('#command-test-input')
+    driver.keys(':focus', HOME)
+    assert driver.execute('return document.activeElement.selectionStart') == 0
+    driver.keys(':focus', END)
+    assert driver.execute('return document.activeElement.selectionStart') == 5
+    driver.mouse('#command-test-item-alpha')
+    wait_command(driver, 'alpha')
+    for expected in ['gamma', 'delta', 'epsilon', 'action', 'alpha']:
+        driver.keys(':focus', ARROW_DOWN)
+        wait_command(driver, expected)
+    for expected in ['action', 'epsilon']:
+        driver.keys(':focus', ARROW_UP)
+        wait_command(driver, expected)
+    driver.keys(':focus', '\ue007')
+    driver.wait("return document.querySelector('#result').textContent === 'command:epsilon';")
+    driver.mouse('#command-test-list', wheel=-200)
+    driver.wait("return document.querySelector('#command-test-list').scrollTop === 0;")
+    # The same scroll offset must be reachable again after native scrolling.
+    driver.keys(':focus', ARROW_DOWN)
+    wait_command(driver, 'action')
+    driver.keys(':focus', ARROW_UP)
+    wait_command(driver, 'epsilon')
+    driver.mouse('#command-test-list', wheel=-200)
+    driver.wait("return document.querySelector('#command-test-list').scrollTop === 0;")
+    driver.mouse('#command-test-item-gamma')
+    wait_command(driver, 'gamma')
+    driver.click('#command-test-item-gamma')
+    driver.wait("return document.querySelector('#result').textContent === 'command:gamma';")
+
+    driver.execute("document.querySelector('#command-test-item-action').style.position = 'static';")
+    driver.click('#command-test-input')
+    driver.keys(':focus', ARROW_UP)
+    wait_command(driver, 'alpha')
+    driver.keys(':focus', ARROW_UP)
+    wait_command(driver, 'action')
+    driver.keys(':focus', ARROW_DOWN)
+    wait_command(driver, 'alpha')
+    driver.keys(':focus', ARROW_DOWN * 3)
+    wait_command(driver, 'epsilon')
+    driver.keys(':focus', ' ')
+    wait_command(driver, 'alpha')
+    assert driver.execute("return document.querySelector('#command-test-list').scrollTop") == 0
+
+    # Supersede an off-screen target before its DOM measurements arrive.
+    driver.execute("""
+        const input = document.activeElement;
+        for (const key of ['ArrowUp', 'ArrowUp', 'ArrowDown', 'ArrowDown']) {
+            input.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }));
+        }
+        return new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    """)
+    wait_command(driver, 'alpha')
+
+    interrupt_command_scroll(driver, """
+        document.querySelector('#command-test-list').dispatchEvent(new WheelEvent('wheel'));
+    """)
+    interrupt_command_scroll(driver, """
+        input.value = 'group';
+        input.dispatchEvent(new InputEvent('input', { bubbles: true }));
+    """)
+    wait_command(driver, 'alpha')
+
+    driver.keys(':focus', ' g')
+    wait_command(driver, 'gamma')
+    driver.keys(':focus', ARROW_UP)
+    wait_command(driver, 'action')
+    driver.keys(':focus', ARROW_DOWN)
+    wait_command(driver, 'gamma')
+    assert driver.execute("return document.querySelector('#command-test-list').scrollTop") == 0
+    assert driver.execute('return window.scrollY') == 0
+
+
 def run_modal_tests(driver):
     output = {}
     driver.execute("document.querySelector('#open-dialog').click();")
@@ -453,6 +570,7 @@ def main():
         driver.navigate(test_url)
         driver.wait("return document.querySelector('#result')?.textContent === 'ready';")
         actual.update(run_modal_tests(driver))
+        run_command_tests(driver)
         baseline_path = ROOT / "baseline.json"
         if args.baseline:
             baseline_path.write_text(json.dumps(actual, indent=2, sort_keys=True) + "\n")

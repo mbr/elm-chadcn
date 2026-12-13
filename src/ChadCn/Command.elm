@@ -18,23 +18,55 @@ The implementation follows the shadcn Base UI structure and Nova defaults.
 
 -}
 
+import Browser.Dom as Dom
 import ChadCn.Dialog as Dialog
 import ChadCn.Icon as Icon
+import Dict exposing (Dict)
 import Extras.String
 import Html exposing (Attribute, Html, div, span)
-import Html.Attributes exposing (attribute, autocomplete, class, id, placeholder, style, tabindex, value)
+import Html.Attributes exposing (attribute, autocomplete, class, id, placeholder, property, style, tabindex, value)
 import Html.Attributes.Extra
 import Html.Events
 import Json.Decode as Decode
+import Json.Encode as Encode
 import List.Extra
+import Maybe.Extra
 import Svg.Attributes as SvgAttributes
 import Task
 
 
-{-| Holds the highlighted command item.
+{-| Holds the highlight and any pending keyboard scroll.
 -}
 type Model
-    = Model (Maybe String)
+    = Model State
+
+
+{-| Keeps the last requested offset independent of native scrolling.
+-}
+type alias State =
+    { highlighted : Maybe String
+    , revision : Int
+    , pending : Maybe Scroll
+    , scrollTop : Encode.Value
+    }
+
+
+{-| Collects measurements from the same animation frame.
+-}
+type alias Scroll =
+    { componentId : String
+    , query : String
+    , lastId : String
+    , bounds : Dict String Dom.Element
+    , viewport : Maybe Dom.Viewport
+    }
+
+
+{-| Describes one part of the list geometry.
+-}
+type Measurement
+    = Bounds String Dom.Element
+    | Viewport Dom.Viewport
 
 
 {-| Describes command interactions.
@@ -43,6 +75,8 @@ type Msg
     = Highlighted String
     | PressedKey CommandKey
     | Selected String
+    | Measured Int (Result Dom.Error Measurement)
+    | CancelScroll Encode.Value
 
 
 {-| Describes a command menu and its caller-owned content.
@@ -96,7 +130,7 @@ type CommandKey
 -}
 init : Model
 init =
-    Model Nothing
+    Model { highlighted = Nothing, revision = 0, pending = Nothing, scrollTop = Encode.float 0 }
 
 
 {-| Creates a command menu with a controlled input.
@@ -238,21 +272,26 @@ shortcut attributes content =
         content
 
 
-{-| Highlights the first enabled command item.
+{-| Highlights the first enabled command item and resets the list to the top.
 -}
 highlightFirst : Config msg -> Model -> Model
-highlightFirst config _ =
-    Model (List.head (enabledItemIds config))
+highlightFirst config (Model state) =
+    Model
+        { state
+            | highlighted = List.head (enabledItemIds config)
+            , pending = Nothing
+            , scrollTop = requestScroll 0 state.scrollTop
+        }
 
 
 {-| Applies a command interaction.
 -}
 update : Config msg -> Msg -> Model -> ( Model, Cmd msg )
-update config message model =
+update config message ((Model state) as model) =
     case message of
         Highlighted itemId ->
             if List.member itemId (enabledItemIds config) then
-                ( Model (Just itemId), Cmd.none )
+                ( Model { state | highlighted = Just itemId, pending = Nothing }, Cmd.none )
 
             else
                 ( model, Cmd.none )
@@ -262,6 +301,22 @@ update config message model =
 
         Selected itemId ->
             selectItem itemId config model
+
+        Measured revision result ->
+            if revision /= state.revision then
+                ( model, Cmd.none )
+
+            else
+                case ( state.pending, state.highlighted, result ) of
+                    ( Just scroll, Just itemId, Ok measurement ) ->
+                        ( finishScroll config state itemId (record measurement scroll), Cmd.none )
+
+                    _ ->
+                        ( Model { state | pending = Nothing }, Cmd.none )
+
+        CancelScroll renderedOffset ->
+            -- A wheel event can also arrive between the last read and the render.
+            ( Model { state | pending = Nothing, scrollTop = renderedOffset }, Cmd.none )
 
 
 {-| Renders a command menu inside a configured dialog.
@@ -298,7 +353,7 @@ view model ((Config configuration) as config) =
 {-| Renders the command combobox input.
 -}
 viewInput : Model -> Config msg -> Html msg
-viewInput (Model highlighted) (Config configuration) =
+viewInput (Model state) (Config configuration) =
     div
         [ attribute "data-slot" "command-input-wrapper"
         , class "p-1 pb-0"
@@ -325,7 +380,7 @@ viewInput (Model highlighted) (Config configuration) =
                     (itemDomId configuration.id
                         >> attribute "aria-activedescendant"
                     )
-                    highlighted
+                    state.highlighted
                  , Html.Attributes.Extra.attributeMaybe
                     placeholder
                     configuration.inputPlaceholder
@@ -350,13 +405,16 @@ viewInput (Model highlighted) (Config configuration) =
 {-| Renders the scrollable command list.
 -}
 viewList : Model -> Config msg -> Html msg
-viewList model (Config configuration) =
+viewList ((Model state) as model) (Config configuration) =
     div
         ([ id (listId configuration.id)
          , attribute "data-slot" "command-list"
          , attribute "role" "listbox"
          , class "scrollbar-none max-h-72 scroll-py-1 overflow-x-hidden overflow-y-auto outline-none"
          , tabindex -1
+         , property "scrollTop" state.scrollTop
+         , Html.Attributes.Extra.attributeIf (Maybe.Extra.isJust state.pending)
+            (Html.Events.on "wheel" (Decode.succeed (configuration.translate (CancelScroll state.scrollTop))))
          ]
             ++ configuration.listAttributes
         )
@@ -423,10 +481,10 @@ viewEntry model configuration index entry =
 {-| Renders one selectable command item.
 -}
 viewItem : Model -> { config | id : String, translate : Msg -> msg } -> Item msg -> Html msg
-viewItem (Model highlighted) configuration (Item itemConfiguration) =
+viewItem (Model state) configuration (Item itemConfiguration) =
     let
         selected =
-            highlighted == Just itemConfiguration.id
+            state.highlighted == Just itemConfiguration.id
 
         stateAttributes =
             [ attribute "aria-disabled" (Extras.String.fromBoolLowercase itemConfiguration.disabled)
@@ -439,7 +497,10 @@ viewItem (Model highlighted) configuration (Item itemConfiguration) =
 
                     else
                         [ Html.Events.onClick (configuration.translate (Selected itemConfiguration.id))
-                        , Html.Events.onMouseEnter (configuration.translate (Highlighted itemConfiguration.id))
+
+                        -- Scrolling under a stationary mouse also fires mouseenter.
+                        , Html.Attributes.Extra.attributeIf (not selected)
+                            (Html.Events.on "mousemove" (Decode.succeed (configuration.translate (Highlighted itemConfiguration.id))))
                         ]
                    )
                 ++ [ Html.Attributes.Extra.attributeIf selected
@@ -468,28 +529,172 @@ viewItem (Model highlighted) configuration (Item itemConfiguration) =
 {-| Handles one keyboard navigation command.
 -}
 handleKey : CommandKey -> Config msg -> Model -> ( Model, Cmd msg )
-handleKey key config ((Model highlighted) as model) =
+handleKey key config ((Model state) as model) =
     let
-        ids =
-            enabledItemIds config
+        move backwards =
+            case adjacentItem backwards (enabledItemIds config) state.highlighted of
+                Just itemId ->
+                    reveal config itemId model
+
+                Nothing ->
+                    ( Model { state | highlighted = Nothing, pending = Nothing }, Cmd.none )
     in
     case key of
         Activate ->
-            highlighted
+            state.highlighted
                 |> Maybe.map (\itemId -> selectItem itemId config model)
                 |> Maybe.withDefault ( model, Cmd.none )
 
         FocusNext ->
-            ( Model (adjacentItem False ids highlighted), Cmd.none )
+            move False
 
         FocusPrevious ->
-            ( Model (adjacentItem True ids highlighted), Cmd.none )
+            move True
+
+
+{-| Each `Browser.Dom` read takes a frame. Batch them so key repeats
+can advance the highlight and measure its position in the same frame.
+-}
+reveal : Config msg -> String -> Model -> ( Model, Cmd msg )
+reveal ((Config configuration) as config) itemId (Model state) =
+    let
+        revision =
+            state.revision + 1
+
+        lastId =
+            allItems config
+                |> List.Extra.last
+                |> Maybe.Extra.unwrap itemId (\(Item last) -> last.id)
+
+        scroll =
+            { componentId = configuration.id
+            , query = configuration.inputValue
+            , lastId = lastId
+            , bounds = Dict.empty
+            , viewport = Nothing
+            }
+
+        read toMeasurement task =
+            task
+                |> Task.map toMeasurement
+                |> Task.attempt (configuration.translate << Measured revision)
+
+        list =
+            listId configuration.id
+
+        bounds elementId =
+            read (Bounds elementId) (Dom.getElement elementId)
+
+        items =
+            List.Extra.unique [ itemId, lastId ]
+                |> List.map (itemDomId configuration.id >> bounds)
+    in
+    ( Model { state | highlighted = Just itemId, revision = revision, pending = Just scroll }
+    , Cmd.batch (read Viewport (Dom.getViewportOf list) :: bounds list :: items)
+    )
+
+
+{-| Collects the batched reads in any arrival order.
+-}
+record : Measurement -> Scroll -> Scroll
+record measurement scroll =
+    case measurement of
+        Bounds elementId bounds ->
+            { scroll | bounds = Dict.insert elementId bounds scroll.bounds }
+
+        Viewport viewport ->
+            { scroll | viewport = Just viewport }
+
+
+{-| Scroll only once all measurements for the highlighted item are available.
+-}
+finishScroll : Config msg -> State -> String -> Scroll -> Model
+finishScroll ((Config configuration) as config) state itemId scroll =
+    let
+        bounds id =
+            Dict.get (itemDomId scroll.componentId id) scroll.bounds
+
+        done =
+            { state | pending = Nothing }
+
+        finish list viewport row last =
+            let
+                delta =
+                    scrollDelta (itemId == scroll.lastId) list viewport row last
+            in
+            if delta == 0 || not (List.member itemId (enabledItemIds config)) then
+                done
+
+            else
+                { done | scrollTop = requestScroll (viewport.viewport.y + delta) state.scrollTop }
+    in
+    if scroll.componentId /= configuration.id || scroll.query /= configuration.inputValue then
+        Model done
+
+    else
+        Maybe.map4 finish
+            (Dict.get (listId scroll.componentId) scroll.bounds)
+            scroll.viewport
+            (bounds itemId)
+            (bounds scroll.lastId)
+            |> Maybe.withDefault { state | pending = Just scroll }
+            |> Model
+
+
+{-| The final option may stick to the bottom, covering earlier rows.
+In normal flow its top is already below the highlighted row.
+-}
+scrollDelta : Bool -> Dom.Element -> Dom.Viewport -> Dom.Element -> Dom.Element -> Float
+scrollDelta isLast list { viewport } row last =
+    let
+        top =
+            list.element.y
+
+        bottom =
+            top + viewport.height
+
+        visibleBottom =
+            if not isLast && last.element.y > top then
+                min bottom last.element.y
+
+            else
+                bottom
+
+        rowTop =
+            row.element.y
+
+        rowBottom =
+            rowTop + row.element.height
+    in
+    if rowTop < top then
+        rowTop - top
+
+    else if rowBottom > visibleBottom then
+        -- Stop at the item's top even when it is taller than the viewport.
+        min (rowTop - top) (rowBottom - visibleBottom)
+
+    else
+        0
+
+
+{-| Apply the offset with the render, not a `Dom.setViewportOf` that could
+run a frame later against a new set of results. Native scrolling can move
+away from the last request without changing the virtual DOM. For a repeated
+offset, use its equivalent string value so Elm still patches `scrollTop`.
+-}
+requestScroll : Float -> Encode.Value -> Encode.Value
+requestScroll offset previous =
+    if previous == Encode.float offset then
+        Encode.string (String.fromFloat offset)
+
+    else
+        Encode.float offset
 
 
 {-| Selects an enabled command item.
 -}
 selectItem : String -> Config msg -> Model -> ( Model, Cmd msg )
-selectItem itemId config model =
+selectItem itemId config ((Model state) as model) =
     allItems config
         |> List.Extra.find
             (\(Item configuration) ->
@@ -497,7 +702,7 @@ selectItem itemId config model =
             )
         |> Maybe.map
             (\(Item configuration) ->
-                ( Model (Just itemId), schedule configuration.onSelect )
+                ( Model { state | highlighted = Just itemId, pending = Nothing }, schedule configuration.onSelect )
             )
         |> Maybe.withDefault ( model, Cmd.none )
 
