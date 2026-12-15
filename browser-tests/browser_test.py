@@ -143,11 +143,6 @@ def wait_active(driver, element_id):
     return active(driver)
 
 
-def force_focus(driver, element_id):
-    driver.execute("document.getElementById(arguments[0]).focus();", [element_id])
-    return wait_active(driver, element_id)
-
-
 def wait_absent(driver, selector):
     driver.wait(f"return document.querySelector({json.dumps(selector)}) === null;")
 
@@ -208,11 +203,11 @@ def run_menu_tests(driver):
         "return document.querySelector('[data-slot=\"dropdown-menu-content\"]')"
         " && getComputedStyle(document.querySelector('[data-slot=\"dropdown-menu-content\"]').parentElement).visibility !== 'hidden';"
     )
-    output["dropdown_open_focus"] = active(driver)
+    output["dropdown_open_focus"] = wait_active(driver, "dropdown-test-item-0")
     output["dropdown_initial_highlight"] = driver.execute(
         "return document.querySelector('[data-slot=\"dropdown-menu-item\"][data-highlighted]').id;"
     )
-    dropdown_focus = [force_focus(driver, "dropdown-test-item-0")]
+    dropdown_focus = [output["dropdown_open_focus"]]
     output["dropdown_initial_placement"] = popup_snapshot(driver, "dropdown-menu-content")
     output["dropdown_item_ids"] = driver.execute(
         "return Array.from(document.querySelectorAll('[data-slot=\"dropdown-menu-item\"]'), node => node.id);"
@@ -238,8 +233,7 @@ def run_menu_tests(driver):
         "const node = document.querySelector('[data-slot=\"dropdown-menu-content\"]');"
         "return node && getComputedStyle(node.parentElement).visibility !== 'hidden';"
     )
-    output["dropdown_keyboard_open_focus"] = active(driver)
-    force_focus(driver, "dropdown-test-item-3")
+    output["dropdown_keyboard_open_focus"] = wait_active(driver, "dropdown-test-item-3")
     driver.keys(":focus", ESCAPE)
     wait_absent(driver, dropdown_content)
     output["dropdown_escape_focus"] = wait_active(driver, "dropdown-test-trigger")
@@ -274,11 +268,11 @@ def run_menu_tests(driver):
         "return document.querySelector('[data-slot=\"select-content\"]')"
         " && getComputedStyle(document.querySelector('[data-slot=\"select-content\"]').parentElement).visibility !== 'hidden';"
     )
-    output["select_open_focus"] = active(driver)
+    output["select_open_focus"] = wait_active(driver, "select-test-item-2")
     output["select_initial_highlight"] = driver.execute(
         "return document.querySelector('[data-slot=\"select-item\"][data-highlighted]').id;"
     )
-    select_focus = [force_focus(driver, "select-test-item-2")]
+    select_focus = [output["select_open_focus"]]
     output["select_initial_placement"] = popup_snapshot(driver, "select-content")
     output["select_item_ids"] = driver.execute(
         "return Array.from(document.querySelectorAll('[data-slot=\"select-item\"]'), node => node.id);"
@@ -304,7 +298,7 @@ def run_menu_tests(driver):
         "const node = document.querySelector('[data-slot=\"select-content\"]');"
         "return node && getComputedStyle(node.parentElement).visibility !== 'hidden';"
     )
-    force_focus(driver, "select-test-item-0")
+    wait_active(driver, "select-test-item-0")
     driver.wait("return document.querySelector('[data-slot=\"select-scroll-down-button\"]') !== null;")
     driver.execute(
         "document.querySelector('[data-slot=\"select-scroll-down-button\"]').click();"
@@ -327,9 +321,22 @@ def run_menu_tests(driver):
     output["select_fallback_placement"] = popup_snapshot(driver, "select-content")
     outside_mousedown(driver)
     wait_absent(driver, select_content)
-    wait_active(driver, "select-test-trigger")
 
     return output
+
+
+def run_popup_tests(driver):
+    """Exercise keyboard navigation and dismissal without forcing focus."""
+    driver.keys('#dropdown-test-trigger', ARROW_DOWN + ESCAPE)
+    wait_absent(driver, '[data-slot=dropdown-menu-content]')
+    wait_active(driver, 'dropdown-test-trigger')
+    driver.keys(':focus', ARROW_DOWN)
+    wait_active(driver, 'dropdown-test-item-0')
+    driver.keys(':focus', ARROW_DOWN)
+    wait_active(driver, 'dropdown-test-item-2')
+    driver.keys(':focus', TAB)
+    wait_absent(driver, '[data-slot=dropdown-menu-content]')
+    wait_active(driver, 'select-test-trigger')
 
 
 def wait_command(driver, expected):
@@ -565,6 +572,9 @@ def main():
         wait_for_server(test_url)
         driver = start_driver(webdriver_port, chromium_path, test_url)
         actual = run_menu_tests(driver)
+        driver.navigate(test_url)
+        driver.wait("return document.querySelector('#result')?.textContent === 'ready';")
+        run_popup_tests(driver)
         driver.navigate(test_url)
         driver.wait("return document.querySelector('#result')?.textContent === 'ready';")
         actual.update(run_modal_tests(driver))

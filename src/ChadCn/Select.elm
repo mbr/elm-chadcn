@@ -461,6 +461,11 @@ updatePopup configuration event (Model state) =
                 _ ->
                     Model { state | popup = nextPopup }
 
+        focusId =
+            state.highlighted
+                |> Maybe.map (itemId state.id)
+                |> Maybe.withDefault (listboxId state.id)
+
         command =
             case effect of
                 Popup.MeasureAnchor ->
@@ -474,7 +479,10 @@ updatePopup configuration event (Model state) =
                         (contentId state.id)
 
                 Popup.PlacementReady ->
-                    measureViewport configuration.translate state.id
+                    Cmd.batch
+                        [ focus configuration.translate focusId
+                        , measureViewport configuration.translate state.id
+                        ]
 
                 Popup.NoEffect ->
                     Cmd.none
@@ -526,16 +534,20 @@ viewTrigger state configuration =
          , attribute "data-size" (sizeName configuration.size)
          , attribute "aria-expanded" (Extras.String.fromBoolLowercase (Popup.isOpen state.popup))
          , attribute "aria-haspopup" "listbox"
-         , attribute "aria-controls" (contentId state.id)
+         , attribute "aria-controls" (listboxId state.id)
          , attribute "role" "combobox"
          , type_ "button"
          , disabled configuration.disabled
          , class "border-input data-placeholder:text-muted-foreground dark:bg-input/30 dark:hover:bg-input/50 focus-visible:border-ring focus-visible:ring-ring/50 aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive dark:aria-invalid:border-destructive/50 gap-1.5 rounded-lg border bg-transparent py-2 pr-2 pl-2.5 text-sm transition-colors select-none focus-visible:ring-3 aria-invalid:ring-3 data-[size=default]:h-8 data-[size=sm]:h-7 data-[size=sm]:rounded-[min(var(--radius-md),10px)] *:data-[slot=select-value]:gap-1.5 [&_svg:not([class*='size-'])]:size-4 flex w-fit items-center justify-between whitespace-nowrap outline-none disabled:cursor-not-allowed disabled:opacity-50 *:data-[slot=select-value]:line-clamp-1 *:data-[slot=select-value]:flex *:data-[slot=select-value]:items-center [&_svg]:pointer-events-none [&_svg]:shrink-0"
          , Html.Events.onClick (configuration.translate PressedTrigger)
-         , Menu.triggerKeydown "Not a select trigger key"
-            { first = configuration.translate (PressedTriggerKey SelectedOrFirst)
-            , last = configuration.translate (PressedTriggerKey SelectedOrLast)
-            }
+         , if Popup.isOpen state.popup then
+            Menu.keydown "Not a select listbox key" (configuration.translate << PressedListKey)
+
+           else
+            Menu.triggerKeydown "Not a select trigger key"
+                { first = configuration.translate (PressedTriggerKey SelectedOrFirst)
+                , last = configuration.translate (PressedTriggerKey SelectedOrLast)
+                }
          , Html.Attributes.Extra.attributeIf (Popup.isOpen state.popup)
             (attribute "data-open" "")
          , Html.Attributes.Extra.attributeIf (Popup.isOpen state.popup)
@@ -616,6 +628,7 @@ viewPopup state (Config configuration) actualSide =
         (configuration.contentAttributes
             ++ [ id (contentId state.id)
                , attribute "data-slot" "select-content"
+               , tabindex -1
                , attribute "data-align-trigger" "true"
                , attribute "data-open" ""
                , attribute "data-align" (Popup.alignName configuration.align)
@@ -629,6 +642,13 @@ viewPopup state (Config configuration) actualSide =
         , viewListbox state configuration
         , viewScrollDown state configuration.translate
         ]
+
+
+{-| Returns the keyboard target when no option is enabled.
+-}
+listboxId : String -> String
+listboxId selectId =
+    selectId ++ "-listbox"
 
 
 {-| Renders all select entries inside their listbox.
@@ -648,7 +668,8 @@ viewListbox state configuration =
                     }
     in
     div
-        [ attribute "role" "listbox"
+        [ id (listboxId state.id)
+        , attribute "role" "listbox"
         , attribute "aria-labelledby" (triggerId state.id)
         , tabindex -1
         , Menu.keydown "Not a select listbox key"
@@ -866,11 +887,6 @@ openSelect openFocus (Config configuration) (Model state) =
 
                         SelectedOrLast ->
                             List.Extra.last indexes
-
-        focusId =
-            highlighted
-                |> Maybe.map (itemId state.id)
-                |> Maybe.withDefault (contentId state.id)
     in
     ( Model
         { state
@@ -878,12 +894,9 @@ openSelect openFocus (Config configuration) (Model state) =
             , popup = Popup.open state.popup
             , viewport = Nothing
         }
-    , Cmd.batch
-        [ Popup.measure
-            (configuration.translate << MeasuredAnchor)
-            (triggerId state.id)
-        , focus configuration.translate focusId
-        ]
+    , Popup.measure
+        (configuration.translate << MeasuredAnchor)
+        (triggerId state.id)
     )
 
 

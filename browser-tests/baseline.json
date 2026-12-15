@@ -62,8 +62,8 @@
     "dropdown-test-item-2",
     "dropdown-test-item-3"
   ],
-  "dropdown_keyboard_open_focus": "dropdown-test-trigger",
-  "dropdown_open_focus": "dropdown-test-trigger",
+  "dropdown_keyboard_open_focus": "dropdown-test-item-3",
+  "dropdown_open_focus": "dropdown-test-item-0",
   "dropdown_repositioned": {
     "after": {
       "align": "start",
@@ -126,7 +126,7 @@
     "select-test-item-6",
     "select-test-item-7"
   ],
-  "select_open_focus": "select-test-trigger",
+  "select_open_focus": "select-test-item-2",
   "select_scroll": {
     "scrolled": true,
     "up": true

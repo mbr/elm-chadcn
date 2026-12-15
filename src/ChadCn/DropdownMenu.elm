@@ -363,6 +363,11 @@ updatePopup configuration event (Model state) =
                 _ ->
                     Model { state | popup = nextPopup }
 
+        focusId =
+            state.highlighted
+                |> Maybe.map (itemId state.id)
+                |> Maybe.withDefault (contentId state.id)
+
         command =
             case effect of
                 Popup.MeasureAnchor ->
@@ -379,7 +384,7 @@ updatePopup configuration event (Model state) =
                     Cmd.none
 
                 Popup.PlacementReady ->
-                    Cmd.none
+                    focus configuration.translate focusId
 
                 Popup.Closed ->
                     Cmd.none
@@ -422,10 +427,14 @@ triggerAttributes translate state =
     , attribute "aria-expanded" (Extras.String.fromBoolLowercase (Popup.isOpen state.popup))
     , attribute "aria-controls" (contentId state.id)
     , Html.Events.onClick (translate PressedTrigger)
-    , Menu.triggerKeydown "Not a dropdown trigger key"
-        { first = translate (PressedTriggerKey FirstItem)
-        , last = translate (PressedTriggerKey LastItem)
-        }
+    , if Popup.isOpen state.popup then
+        Menu.keydown "Not a dropdown menu key" (translate << PressedMenuKey)
+
+      else
+        Menu.triggerKeydown "Not a dropdown trigger key"
+            { first = translate (PressedTriggerKey FirstItem)
+            , last = translate (PressedTriggerKey LastItem)
+            }
     , Html.Attributes.Extra.attributeIf (Popup.isOpen state.popup)
         (attribute "data-open" "")
     , Html.Attributes.Extra.attributeIf (Popup.isOpen state.popup)
@@ -665,23 +674,15 @@ openMenu openFocus (Config configuration) (Model state) =
 
                 LastItem ->
                     List.Extra.last indexes
-
-        focusId =
-            highlighted
-                |> Maybe.map (itemId state.id)
-                |> Maybe.withDefault (contentId state.id)
     in
     ( Model
         { state
             | highlighted = highlighted
             , popup = Popup.open state.popup
         }
-    , Cmd.batch
-        [ Popup.measure
-            (configuration.translate << MeasuredAnchor)
-            (triggerId state.id)
-        , focus configuration.translate focusId
-        ]
+    , Popup.measure
+        (configuration.translate << MeasuredAnchor)
+        (triggerId state.id)
     )
 
 
