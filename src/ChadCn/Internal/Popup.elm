@@ -11,6 +11,7 @@ module ChadCn.Internal.Popup exposing
     , isOpen
     , measure
     , open
+    , perform
     , placement
     , placementFor
     , positionerAttributes
@@ -56,16 +57,16 @@ type State
 type Event
     = MeasuredAnchor (Result Dom.Error Dom.Element)
     | MeasuredPopup (Result Dom.Error Dom.Element)
-    | Resized
+    | AnchorChanged Dom.Element (Result Dom.Error Dom.Element)
 
 
 {-| Describes effects requested by an anchored popup transition.
 -}
 type Effect
     = NoEffect
-    | MeasureAnchor
     | MeasurePopup
     | PlacementReady
+    | Repositioned
     | Closed
 
 
@@ -126,39 +127,96 @@ close (State state) =
 -}
 update : Event -> State -> ( State, Effect )
 update event ((State state) as current) =
-    case event of
-        MeasuredAnchor result ->
-            case result of
-                Ok anchor ->
-                    if state.open then
-                        ( State { state | anchor = Just anchor }, MeasurePopup )
+    if not state.open then
+        ( current, NoEffect )
 
-                    else
-                        ( current, NoEffect )
+    else
+        case event of
+            MeasuredAnchor (Ok anchor) ->
+                ( State { state | anchor = Just anchor }, MeasurePopup )
 
-                Err _ ->
-                    ( close current, Closed )
+            MeasuredPopup (Ok popup) ->
+                ( State { state | popup = Just popup }
+                , if state.popup == Nothing then
+                    PlacementReady
 
-        MeasuredPopup result ->
-            case result of
-                Ok popup ->
-                    if state.open then
-                        ( State { state | popup = Just popup }, PlacementReady )
-
-                    else
-                        ( current, NoEffect )
-
-                Err _ ->
-                    ( close current, Closed )
-
-        Resized ->
-            if state.open then
-                ( State { state | anchor = Nothing, popup = Nothing }
-                , MeasureAnchor
+                  else
+                    Repositioned
                 )
 
-            else
-                ( current, NoEffect )
+            AnchorChanged previous (Ok anchor) ->
+                if state.anchor /= Just previous then
+                    ( current, NoEffect )
+
+                else
+                    ( State { state | anchor = Just anchor }
+                    , if needsMeasurement previous anchor then
+                        MeasurePopup
+
+                      else
+                        Repositioned
+                    )
+
+            AnchorChanged previous (Err _) ->
+                if state.anchor == Just previous then
+                    ( close current, Closed )
+
+                else
+                    ( current, NoEffect )
+
+            MeasuredAnchor (Err _) ->
+                ( close current, Closed )
+
+            MeasuredPopup (Err _) ->
+                ( close current, Closed )
+
+
+{-| Position changes alone do not invalidate the measured content size.
+-}
+needsMeasurement : Dom.Element -> Dom.Element -> Bool
+needsMeasurement previous anchor =
+    let
+        dimensions node =
+            ( node.element.width, node.viewport.width, node.viewport.height )
+    in
+    dimensions previous /= dimensions anchor
+
+
+{-| Starts tracking after placement. Only the initial visible placement takes focus.
+-}
+perform :
+    { triggerId : String
+    , contentId : String
+    , translate : Event -> msg
+    , onOpen : Cmd msg
+    , onPlacement : Cmd msg
+    }
+    -> State
+    -> Effect
+    -> Cmd msg
+perform config state effect =
+    let
+        track =
+            Cmd.batch
+                [ watch config.translate config.triggerId config.contentId state
+                , config.onPlacement
+                ]
+    in
+    case effect of
+        MeasurePopup ->
+            measure (config.translate << MeasuredPopup) config.contentId
+
+        PlacementReady ->
+            Cmd.batch [ track, config.onOpen ]
+
+        Repositioned ->
+            track
+
+        Closed ->
+            Cmd.none
+
+        NoEffect ->
+            Cmd.none
 
 
 {-| Measures an element for a popup transition.
@@ -169,25 +227,52 @@ measure toMessage elementId =
         |> Task.attempt toMessage
 
 
-{-| Subscribes an open popup to dismissal and viewport resizing.
+{-| Tracks document and nested scrolling without sending idle frames through the app.
 -}
-subscriptions : String -> msg -> (Int -> Int -> msg) -> State -> Sub msg
-subscriptions rootId dismissed resized state =
-    if isOpen state then
-        Sub.batch
-            [ Browser.Events.onMouseDown
-                (Decode.field "target" (isInside rootId)
-                    |> Decode.andThen
-                        (\inside ->
-                            if inside then
-                                Decode.fail "Inside the popup"
+watch : (Event -> msg) -> String -> String -> State -> Cmd msg
+watch translate triggerId contentId (State state) =
+    case state.anchor of
+        Just anchor ->
+            waitForMovement triggerId contentId anchor
+                |> Task.attempt (translate << AnchorChanged anchor)
 
-                            else
-                                Decode.succeed dismissed
-                        )
-                )
-            , Browser.Events.onResize resized
-            ]
+        Nothing ->
+            Cmd.none
+
+
+{-| Elm has no global scroll subscription. DOM reads run on animation frames;
+checking the content between reads stops the task when the popup unmounts.
+-}
+waitForMovement : String -> String -> Dom.Element -> Task.Task Dom.Error Dom.Element
+waitForMovement triggerId contentId previous =
+    Dom.getElement triggerId
+        |> Task.andThen
+            (\anchor ->
+                if anchor.element == previous.element && anchor.viewport == previous.viewport then
+                    Dom.getElement contentId
+                        |> Task.andThen (\_ -> waitForMovement triggerId contentId previous)
+
+                else
+                    Task.succeed anchor
+            )
+
+
+{-| Dismisses on presses outside this popup without hiding them from its siblings.
+-}
+subscriptions : String -> msg -> State -> Sub msg
+subscriptions rootId dismissed state =
+    if isOpen state then
+        Browser.Events.onMouseDown
+            (Decode.field "target" (isInside rootId)
+                |> Decode.andThen
+                    (\inside ->
+                        if inside then
+                            Decode.fail "Inside the popup"
+
+                        else
+                            Decode.succeed dismissed
+                    )
+            )
 
     else
         Sub.none

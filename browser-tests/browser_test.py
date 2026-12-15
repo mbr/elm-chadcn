@@ -250,7 +250,6 @@ def run_menu_tests(driver):
     driver.wait("const node = document.querySelector('[data-slot=\"dropdown-menu-content\"]'); return node && node.parentElement.style.visibility !== 'hidden';")
     before_left = popup_snapshot(driver, "dropdown-menu-content")["left"]
     set_position(driver, dropdown_trigger, 520, 100)
-    driver.execute("window.dispatchEvent(new Event('resize'));")
     driver.wait(
         f"const node = document.querySelector('[data-slot=\"dropdown-menu-content\"]');"
         f"return node && getComputedStyle(node.parentElement).visibility !== 'hidden'"
@@ -326,7 +325,13 @@ def run_menu_tests(driver):
 
 
 def run_popup_tests(driver):
-    """Exercise keyboard navigation and dismissal without forcing focus."""
+    """Use native focus and CSS sizing across scrolling, resizing and sibling presses."""
+    driver.execute("""
+        const trigger = document.querySelector('#dropdown-test-trigger');
+        trigger.style.position = 'absolute';
+        trigger.style.width = '200px';
+        document.body.style.height = '200vh';
+    """)
     driver.keys('#dropdown-test-trigger', ARROW_DOWN + ESCAPE)
     wait_absent(driver, '[data-slot=dropdown-menu-content]')
     wait_active(driver, 'dropdown-test-trigger')
@@ -334,6 +339,18 @@ def run_popup_tests(driver):
     wait_active(driver, 'dropdown-test-item-0')
     driver.keys(':focus', ARROW_DOWN)
     wait_active(driver, 'dropdown-test-item-2')
+    driver.execute('window.scrollTo(0, 60);')
+    driver.wait("""
+        const menu = document.querySelector('[data-slot=dropdown-menu-content]');
+        const rect = menu.getBoundingClientRect();
+        const style = getComputedStyle(menu);
+        return window.scrollY === 60 && rect.top === 73 && rect.width === 200
+            && style.transformOrigin === '0px 0px'
+            && parseFloat(style.maxHeight) === window.innerHeight - rect.top - 5;
+    """)
+    driver.execute("document.querySelector('#dropdown-test-trigger').style.width = '220px';")
+    driver.wait("return document.querySelector('[data-slot=dropdown-menu-content]').offsetWidth === 220;")
+    assert active(driver) == 'dropdown-test-item-2'
     driver.click('#select-test-trigger')
     wait_absent(driver, '[data-slot=dropdown-menu-content]')
     wait_active(driver, 'select-test-item-2')

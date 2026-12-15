@@ -104,7 +104,7 @@ tests =
                         Popup.placementFor (config Bottom Start) ready
                             |> Maybe.map .side
                     }
-        , test "invalidates measurements on resize and closes on failure" <|
+        , test "follows movement, remeasures on resize without hiding and closes on failure" <|
             \_ ->
                 let
                     opened =
@@ -116,8 +116,14 @@ tests =
                     ( ready, _ ) =
                         Popup.update (Popup.MeasuredPopup (Ok smallPopup)) withAnchor
 
+                    movedAnchor =
+                        element 400 180 100 30
+
+                    ( moved, moveEffect ) =
+                        Popup.update (Popup.AnchorChanged centeredAnchor (Ok movedAnchor)) ready
+
                     ( resized, resizeEffect ) =
-                        Popup.update Popup.Resized ready
+                        Popup.update (Popup.AnchorChanged movedAnchor (Ok (element 400 180 150 30))) moved
 
                     ( failed, failureEffect ) =
                         Popup.update
@@ -127,15 +133,15 @@ tests =
                 Expect.equal
                     { failedOpen = False
                     , failureEffect = Popup.Closed
-                    , placement = Nothing
-                    , resizeEffect = Popup.MeasureAnchor
-                    , resizedOpen = True
+                    , moveEffect = Popup.Repositioned
+                    , top = Just 210
+                    , resizeEffect = Popup.MeasurePopup
                     }
                     { failedOpen = Popup.isOpen failed
                     , failureEffect = failureEffect
-                    , placement = Popup.placementFor (config Bottom Start) resized
+                    , moveEffect = moveEffect
+                    , top = Popup.placementFor (config Bottom Start) resized |> Maybe.map .top
                     , resizeEffect = resizeEffect
-                    , resizedOpen = Popup.isOpen resized
                     }
         ]
 

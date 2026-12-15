@@ -97,12 +97,10 @@ type Msg
     | FinishedDomAction
     | Focused Int
     | Hovered Int
-    | MeasuredAnchor (Result Dom.Error Dom.Element)
-    | MeasuredPopup (Result Dom.Error Dom.Element)
+    | PopupEvent Popup.Event
     | PressedMenuKey Menu.Key
     | PressedTrigger
     | PressedTriggerKey OpenFocus
-    | Resized Int Int
     | Selected Int
 
 
@@ -312,11 +310,8 @@ update ((Config configuration) as config) message ((Model state) as model) =
             , focus configuration.translate (itemId state.id index)
             )
 
-        MeasuredAnchor result ->
-            updatePopup configuration (Popup.MeasuredAnchor result) model
-
-        MeasuredPopup result ->
-            updatePopup configuration (Popup.MeasuredPopup result) model
+        PopupEvent event ->
+            updatePopup configuration event model
 
         PressedMenuKey key ->
             handleMenuKey config key model
@@ -330,9 +325,6 @@ update ((Config configuration) as config) message ((Model state) as model) =
 
         PressedTriggerKey openFocus ->
             openMenu openFocus config model
-
-        Resized _ _ ->
-            updatePopup configuration Popup.Resized model
 
         Selected index ->
             selectItem config index model
@@ -362,39 +354,27 @@ updatePopup configuration event (Model state) =
             state.highlighted
                 |> Maybe.map (itemId state.id)
                 |> Maybe.withDefault (contentId state.id)
-
-        command =
-            case effect of
-                Popup.MeasureAnchor ->
-                    Popup.measure
-                        (configuration.translate << MeasuredAnchor)
-                        (triggerId state.id)
-
-                Popup.MeasurePopup ->
-                    Popup.measure
-                        (configuration.translate << MeasuredPopup)
-                        (contentId state.id)
-
-                Popup.NoEffect ->
-                    Cmd.none
-
-                Popup.PlacementReady ->
-                    focus configuration.translate focusId
-
-                Popup.Closed ->
-                    Cmd.none
     in
-    ( nextModel, command )
+    ( nextModel
+    , Popup.perform
+        { triggerId = triggerId state.id
+        , contentId = contentId state.id
+        , translate = configuration.translate << PopupEvent
+        , onOpen = focus configuration.translate focusId
+        , onPlacement = Cmd.none
+        }
+        nextPopup
+        effect
+    )
 
 
-{-| Subscribes to dismissal and repositioning events while open.
+{-| Subscribes to outside presses while open.
 -}
 subscriptions : Config msg -> Model -> Sub msg
 subscriptions (Config configuration) (Model state) =
     Popup.subscriptions
         (state.id ++ "-root")
         (configuration.translate Dismissed)
-        (\width height -> configuration.translate (Resized width height))
         state.popup
 
 
@@ -676,7 +656,7 @@ openMenu openFocus (Config configuration) (Model state) =
             , popup = Popup.open state.popup
         }
     , Popup.measure
-        (configuration.translate << MeasuredAnchor)
+        (configuration.translate << PopupEvent << Popup.MeasuredAnchor)
         (triggerId state.id)
     )
 
