@@ -5,7 +5,6 @@
     "alert-test-cancel",
     "alert-test-action"
   ],
-  "alert_initial_focus": "alert-test-cancel",
   "alert_open_focus": "alert-test-cancel",
   "alert_overlay_stays_open": true,
   "dialog_escape": {
@@ -13,13 +12,13 @@
     "result": "dialog:closed"
   },
   "dialog_focus_loop": [
+    "dialog-input",
     "dialog-secondary",
     "dialog-test-close",
-    "dialog-input",
+    "dialog-test-title",
     "dialog-test-close"
   ],
-  "dialog_initial_focus": "dialog-input",
-  "dialog_open_focus": "dialog-input",
+  "dialog_open_focus": "dialog-test-title",
   "dialog_overlay_closes": "open-dialog",
   "dropdown_escape_focus": "dropdown-test-trigger",
   "dropdown_fallback_placement": {

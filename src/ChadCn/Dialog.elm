@@ -136,7 +136,7 @@ withDescription description (Config configuration) =
     Config { configuration | description = Just description }
 
 
-{-| Sets the element focused when the dialog opens.
+{-| Focuses a specific control instead of the title on open and forward wrap.
 -}
 withInitialFocusId : String -> Config msg -> Config msg
 withInitialFocusId elementId (Config configuration) =
@@ -331,6 +331,7 @@ viewHeader state configuration =
         ]
         ([ h2
             [ id (titleId state.id)
+            , tabindex -1
             , attribute "data-slot" "dialog-title"
             , class "text-base leading-none font-medium"
             ]
@@ -375,19 +376,9 @@ viewCloseButton configuration dialogId =
 
 {-| Returns the initial focus target.
 -}
-initialFocusTarget :
-    { config | initialFocusId : Maybe String, showCloseButton : Bool }
-    -> String
-    -> String
+initialFocusTarget : { config | initialFocusId : Maybe String } -> String -> String
 initialFocusTarget configuration dialogId =
-    configuration.initialFocusId
-        |> Maybe.withDefault
-            (if configuration.showCloseButton then
-                closeButtonId dialogId
-
-             else
-                contentId dialogId
-            )
+    Maybe.withDefault (titleId dialogId) configuration.initialFocusId
 
 
 {-| Returns the final focus-loop target.

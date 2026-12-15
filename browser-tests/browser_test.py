@@ -440,10 +440,9 @@ def run_modal_tests(driver):
     output = {}
     driver.execute("document.querySelector('#open-dialog').click();")
     driver.wait("return document.querySelector('[data-slot=\"dialog-content\"]') !== null;")
-    output["dialog_open_focus"] = active(driver)
-    output["dialog_initial_focus"] = force_focus(driver, "dialog-input")
+    output["dialog_open_focus"] = wait_active(driver, "dialog-test-title")
     dialog_focus = []
-    for expected in ["dialog-secondary", "dialog-test-close", "dialog-input"]:
+    for expected in ["dialog-input", "dialog-secondary", "dialog-test-close", "dialog-test-title"]:
         driver.keys(":focus", TAB)
         dialog_focus.append(wait_active(driver, expected))
     driver.keys(":focus", SHIFT + TAB + NULL)
@@ -458,7 +457,7 @@ def run_modal_tests(driver):
 
     driver.execute("document.querySelector('#open-dialog').click();")
     driver.wait("return document.querySelector('[data-slot=\"dialog-content\"]') !== null;")
-    force_focus(driver, "dialog-input")
+    wait_active(driver, "dialog-test-title")
     driver.execute(
         "document.querySelector('[data-slot=\"dialog-overlay\"]').dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));"
     )
@@ -467,8 +466,7 @@ def run_modal_tests(driver):
 
     driver.execute("document.querySelector('#open-alert').click();")
     driver.wait("return document.querySelector('[data-slot=\"alert-dialog-content\"]') !== null;")
-    output["alert_open_focus"] = active(driver)
-    output["alert_initial_focus"] = force_focus(driver, "alert-test-cancel")
+    output["alert_open_focus"] = wait_active(driver, "alert-test-cancel")
     alert_focus = []
     driver.keys(":focus", TAB)
     alert_focus.append(wait_active(driver, "alert-test-action"))

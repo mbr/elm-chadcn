@@ -311,7 +311,6 @@ dialogConfig =
             [ input [ id "dialog-input", type_ "text" ] []
             , button [ id "dialog-secondary", type_ "button" ] [ text "Secondary" ]
             ]
-        |> Dialog.withInitialFocusId "dialog-input"
         |> Dialog.withOnClose CloseDialogResult
         |> Dialog.withRestoreFocusId "open-dialog"
 
