@@ -26,7 +26,7 @@ import Browser.Dom as Dom
 import Browser.Events
 import ChadCn.Popup.Types exposing (Align(..), Side(..))
 import Html exposing (Attribute)
-import Html.Attributes exposing (attribute, class, style)
+import Html.Attributes exposing (attribute, class)
 import Json.Decode as Decode
 import Task
 
@@ -207,26 +207,40 @@ positionerAttributes configuration (State state) maybePlacement =
     , attribute "data-open" ""
     , attribute "data-align" (alignName configuration.align)
     , attribute "data-side" (sideName (actualSide configuration maybePlacement))
-    , style "position" "fixed"
-    , style "z-index" "50"
+    , attribute "style" (positionerStyle state.anchor maybePlacement)
     ]
-        ++ (case ( state.anchor, maybePlacement ) of
-                ( Just measuredAnchor, Just popupPlacement ) ->
-                    [ style "left" (pixels popupPlacement.left)
-                    , style "top" (pixels popupPlacement.top)
-                    , style "--anchor-height" (pixels measuredAnchor.element.height)
-                    , style "--anchor-width" (pixels measuredAnchor.element.width)
-                    , style "--available-height" (pixels popupPlacement.availableHeight)
-                    , style "--available-width" (pixels measuredAnchor.viewport.width)
-                    , style "--transform-origin" popupPlacement.transformOrigin
+
+
+{-| Elm's style properties use JS assignment, which cannot set CSS variables.
+Write one style attribute, including the anchor width before measuring content.
+-}
+positionerStyle : Maybe Dom.Element -> Maybe Placement -> String
+positionerStyle maybeAnchor maybePlacement =
+    let
+        dimensions =
+            case maybeAnchor of
+                Just anchor ->
+                    [ "--anchor-height: " ++ pixels anchor.element.height
+                    , "--anchor-width: " ++ pixels anchor.element.width
+                    , "--available-width: " ++ pixels anchor.viewport.width
                     ]
 
-                _ ->
-                    [ style "left" "0"
-                    , style "top" "0"
-                    , style "visibility" "hidden"
+                Nothing ->
+                    []
+
+        position =
+            case maybePlacement of
+                Just placed ->
+                    [ "left: " ++ pixels placed.left
+                    , "top: " ++ pixels placed.top
+                    , "--available-height: " ++ pixels placed.availableHeight
+                    , "--transform-origin: " ++ placed.transformOrigin
                     ]
-           )
+
+                Nothing ->
+                    [ "left: 0", "top: 0", "visibility: hidden" ]
+    in
+    String.join "; " ([ "position: fixed", "z-index: 50" ] ++ dimensions ++ position)
 
 
 {-| Calculates collision-adjusted popup placement.

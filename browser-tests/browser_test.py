@@ -171,7 +171,7 @@ def popup_snapshot(driver, content_slot):
           anchorWidth: positioner.style.getPropertyValue('--anchor-width'),
           transformOrigin: positioner.style.getPropertyValue('--transform-origin'),
           visible: getComputedStyle(positioner).visibility !== 'hidden',
-          style: positioner.getAttribute('style') || ''
+          position: getComputedStyle(positioner).position
         };
         """,
         [content_slot],

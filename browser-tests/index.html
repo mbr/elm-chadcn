@@ -5,9 +5,15 @@
   <title>elm-chadcn browser tests</title>
   <style>
     * { box-sizing: border-box; }
-    [data-slot="dropdown-menu-content"] { width: 160px; height: 140px; background: white; }
+    [data-slot="dropdown-menu-content"], [data-slot="select-content"] {
+      width: var(--anchor-width);
+      max-height: var(--available-height);
+      transform-origin: var(--transform-origin);
+      background: white;
+    }
+    [data-slot="dropdown-menu-content"] { min-width: 160px; height: 140px; }
     [data-slot="dropdown-menu-item"] { height: 28px; }
-    [data-slot="select-content"] { width: 180px; height: 128px; overflow-y: auto; background: white; }
+    [data-slot="select-content"] { min-width: 180px; height: 128px; overflow-y: auto; }
     [data-slot="select-item"] { height: 32px; }
     [data-slot="command"] { position: absolute; top: 165px; right: 30px; width: 240px; }
     [data-slot="command-list"] { max-height: 288px; overflow-y: auto; }

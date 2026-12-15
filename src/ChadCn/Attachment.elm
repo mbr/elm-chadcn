@@ -254,13 +254,15 @@ triggerAs render attributes triggerContent =
 -}
 group : List (Attribute msg) -> List (Html msg) -> Html msg
 group attributes attachments =
-    -- TODO: Restore the removed scroll-linked edge fade animation without external CSS.
+    let
+        fadeMask =
+            "linear-gradient(to right, transparent 0, #000 min(12%, calc(var(--spacing) * 10)), #000 calc(100% - min(12%, calc(var(--spacing) * 10))), transparent 100%)"
+    in
     div
         ([ attribute "data-slot" "attachment-group"
          , class "gap-3 scroll-px-1 py-1 flex min-w-0 snap-x snap-mandatory scrollbar-none overflow-x-auto overscroll-x-contain *:data-[slot=attachment]:flex-none *:data-[slot=attachment]:snap-start"
-         , style "--attachment-scroll-fade-mask" "linear-gradient(to right, transparent 0, #000 min(12%, calc(var(--spacing) * 10)), #000 calc(100% - min(12%, calc(var(--spacing) * 10))), transparent 100%)"
-         , style "-webkit-mask-image" "var(--attachment-scroll-fade-mask)"
-         , style "mask-image" "var(--attachment-scroll-fade-mask)"
+         , style "-webkit-mask-image" fadeMask
+         , style "mask-image" fadeMask
          , style "-webkit-mask-composite" "source-in"
          , style "mask-composite" "intersect"
          , style "-webkit-mask-repeat" "no-repeat"
