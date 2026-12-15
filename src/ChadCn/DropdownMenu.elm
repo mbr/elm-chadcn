@@ -28,7 +28,6 @@ import Html.Attributes exposing (attribute, class, id, tabindex)
 import Html.Attributes.Extra
 import Html.Events
 import Html.Extra
-import Json.Decode as Decode
 import List.Extra
 import Maybe.Extra
 import Task
@@ -105,7 +104,6 @@ type Msg
     | PressedTriggerKey OpenFocus
     | Resized Int Int
     | Selected Int
-    | StoppedPropagation
 
 
 {-| Controls initial focus when opening a menu.
@@ -339,9 +337,6 @@ update ((Config configuration) as config) message ((Model state) as model) =
         Selected index ->
             selectItem config index model
 
-        StoppedPropagation ->
-            ( model, Cmd.none )
-
 
 {-| Applies shared popup measurement state and effects.
 -}
@@ -397,6 +392,7 @@ updatePopup configuration event (Model state) =
 subscriptions : Config msg -> Model -> Sub msg
 subscriptions (Config configuration) (Model state) =
     Popup.subscriptions
+        (state.id ++ "-root")
         (configuration.translate Dismissed)
         (\width height -> configuration.translate (Resized width height))
         state.popup
@@ -409,8 +405,7 @@ view (Model state) ((Config configuration) as config) =
     div
         [ attribute "data-slot" "dropdown-menu"
         , class "relative"
-        , Html.Events.stopPropagationOn "mousedown"
-            (Decode.succeed ( configuration.translate StoppedPropagation, True ))
+        , id (state.id ++ "-root")
         ]
         [ configuration.trigger (triggerAttributes configuration.translate state)
         , Html.Extra.viewIf (Popup.isOpen state.popup) (viewPortal state config)

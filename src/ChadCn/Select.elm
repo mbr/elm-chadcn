@@ -82,7 +82,6 @@ type Msg
     | RequestedViewportMeasurement
     | Resized Int Int
     | Selected Int
-    | StoppedPropagation
 
 
 {-| Describes one declarative select entry.
@@ -433,9 +432,6 @@ update ((Config configuration) as config) message ((Model state) as model) =
         Selected index ->
             selectItem config index model
 
-        StoppedPropagation ->
-            ( model, Cmd.none )
-
 
 {-| Applies shared popup measurement state and effects.
 -}
@@ -498,6 +494,7 @@ updatePopup configuration event (Model state) =
 subscriptions : Config msg -> Model -> Sub msg
 subscriptions (Config configuration) (Model state) =
     Popup.subscriptions
+        (state.id ++ "-root")
         (configuration.translate Dismissed)
         (\width height -> configuration.translate (Resized width height))
         state.popup
@@ -509,8 +506,7 @@ view : Model -> Config msg -> Html msg
 view (Model state) ((Config configuration) as config) =
     div
         [ class "relative"
-        , Html.Events.stopPropagationOn "mousedown"
-            (Decode.succeed ( configuration.translate StoppedPropagation, True ))
+        , id (state.id ++ "-root")
         ]
         [ viewTrigger state configuration
         , Html.Extra.viewIf (Popup.isOpen state.popup) (viewPortal state config)

@@ -171,16 +171,42 @@ measure toMessage elementId =
 
 {-| Subscribes an open popup to dismissal and viewport resizing.
 -}
-subscriptions : msg -> (Int -> Int -> msg) -> State -> Sub msg
-subscriptions dismissed resized state =
+subscriptions : String -> msg -> (Int -> Int -> msg) -> State -> Sub msg
+subscriptions rootId dismissed resized state =
     if isOpen state then
         Sub.batch
-            [ Browser.Events.onMouseDown (Decode.succeed dismissed)
+            [ Browser.Events.onMouseDown
+                (Decode.field "target" (isInside rootId)
+                    |> Decode.andThen
+                        (\inside ->
+                            if inside then
+                                Decode.fail "Inside the popup"
+
+                            else
+                                Decode.succeed dismissed
+                        )
+                )
             , Browser.Events.onResize resized
             ]
 
     else
         Sub.none
+
+
+{-| Checks the event target and its ancestors, including nested trigger markup.
+-}
+isInside : String -> Decode.Decoder Bool
+isInside rootId =
+    Decode.field "id" Decode.string
+        |> Decode.andThen
+            (\elementId ->
+                if elementId == rootId then
+                    Decode.succeed True
+
+                else
+                    Decode.field "parentElement"
+                        (Decode.oneOf [ Decode.null False, Decode.lazy (\_ -> isInside rootId) ])
+            )
 
 
 {-| Returns the preferred or measured popup side.
