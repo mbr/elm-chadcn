@@ -3,7 +3,7 @@
     "name": "mbr/elm-chadcn",
     "summary": "Reusable shadcn UI components for Elm applications",
     "license": "MIT",
-    "version": "1.0.1",
+    "version": "1.1.0",
     "exposed-modules": [
         "ChadCn.Alert",
         "ChadCn.AlertDialog",
