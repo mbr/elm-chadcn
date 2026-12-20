@@ -145,7 +145,8 @@ view : Config msg -> Html msg
 view (Config configuration) =
     Html.button
         ([ attribute "data-slot" "button"
-         , class (baseClasses configuration.presentation)
+         , class baseClasses
+         , class (presentationClasses configuration.presentation)
          , class (variantClasses (configuredVariant configuration.presentation configuration.variant))
          , class (presentationSizeClasses configuration.presentation configuration.size)
          , disabled configuration.disabled
@@ -181,14 +182,21 @@ nativeTypeName nativeType =
 
 {-| Returns base classes for the rendering context.
 -}
-baseClasses : Presentation -> String
-baseClasses presentation =
+baseClasses : String
+baseClasses =
+    "focus-visible:border-ring focus-visible:ring-ring/50 aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive dark:aria-invalid:border-destructive/50 border border-transparent bg-clip-padding text-sm font-medium focus-visible:ring-3 aria-invalid:ring-3 active:not-aria-[haspopup]:translate-y-px [&_svg:not([class*='size-'])]:size-4 group/button shrink-0 justify-center whitespace-nowrap transition-all outline-none select-none disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0"
+
+
+{-| Choose the layout without competing with size-specific radii.
+-}
+presentationClasses : Presentation -> String
+presentationClasses presentation =
     case presentation of
         Standalone ->
-            "focus-visible:border-ring focus-visible:ring-ring/50 aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive dark:aria-invalid:border-destructive/50 rounded-lg border border-transparent bg-clip-padding text-sm font-medium focus-visible:ring-3 aria-invalid:ring-3 active:not-aria-[haspopup]:translate-y-px [&_svg:not([class*='size-'])]:size-4 group/button inline-flex shrink-0 items-center justify-center whitespace-nowrap transition-all outline-none select-none disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0"
+            "inline-flex items-center"
 
         InputGroupButton ->
-            "focus-visible:border-ring focus-visible:ring-ring/50 aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive dark:aria-invalid:border-destructive/50 rounded-lg border border-transparent bg-clip-padding text-sm font-medium focus-visible:ring-3 aria-invalid:ring-3 active:not-aria-[haspopup]:translate-y-px [&_svg:not([class*='size-'])]:size-4 group/button shrink-0 justify-center whitespace-nowrap transition-all outline-none select-none disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0"
+            "flex items-center"
 
 
 {-| Returns classes for the rendering context.
@@ -200,7 +208,7 @@ presentationSizeClasses presentation size =
             sizeClasses size
 
         InputGroupButton ->
-            "h-8 gap-1.5 px-2.5 has-data-[icon=inline-end]:pr-2 has-data-[icon=inline-start]:pl-2 gap-2 text-sm flex items-center shadow-none h-6 gap-1 rounded-[calc(var(--radius)-3px)] px-1.5 [&>svg:not([class*='size-'])]:size-3.5"
+            "h-8 gap-1.5 px-2.5 has-data-[icon=inline-end]:pr-2 has-data-[icon=inline-start]:pl-2 gap-2 text-sm shadow-none h-6 gap-1 rounded-[calc(var(--radius)-3px)] px-1.5 [&>svg:not([class*='size-'])]:size-3.5"
 
 
 {-| Returns classes for a button size.
@@ -215,13 +223,13 @@ sizeClasses size =
             "h-7 gap-1 rounded-[min(var(--radius-md),12px)] px-2.5 text-[0.8rem] in-data-[slot=button-group]:rounded-lg has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 [&_svg:not([class*='size-'])]:size-3.5"
 
         Medium ->
-            "h-8 gap-1.5 px-2.5 has-data-[icon=inline-end]:pr-2 has-data-[icon=inline-start]:pl-2"
+            "rounded-lg h-8 gap-1.5 px-2.5 has-data-[icon=inline-end]:pr-2 has-data-[icon=inline-start]:pl-2"
 
         Large ->
-            "h-9 gap-1.5 px-2.5 has-data-[icon=inline-end]:pr-2 has-data-[icon=inline-start]:pl-2"
+            "rounded-lg h-9 gap-1.5 px-2.5 has-data-[icon=inline-end]:pr-2 has-data-[icon=inline-start]:pl-2"
 
         Icon ->
-            "size-8"
+            "rounded-lg size-8"
 
         ExtraSmallIcon ->
             "size-6 rounded-[min(var(--radius-md),10px)] in-data-[slot=button-group]:rounded-lg [&_svg:not([class*='size-'])]:size-3"
@@ -230,7 +238,7 @@ sizeClasses size =
             "size-7 rounded-[min(var(--radius-md),12px)] in-data-[slot=button-group]:rounded-lg"
 
         LargeIcon ->
-            "size-9"
+            "rounded-lg size-9"
 
 
 {-| Selects the configured or contextual button appearance.

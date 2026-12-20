@@ -9,8 +9,9 @@
   primitives.
 - `src/ChadCn/Internal/` contains implementation modules that are not exposed
   by the package.
-- This repository does not include its Tailwind theme, semantic design tokens,
-  or component-layer CSS. Do not imply that it is independently styled.
+- `src/chadcn.css` is Tailwind input, not a standalone stylesheet. Keep its
+  semantic mappings in sync with `ChadCn.Theme` and leave source scanning
+  to the consuming application.
 
 ## Scope
 

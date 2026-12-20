@@ -2,11 +2,15 @@ module Main exposing (main)
 
 import Browser
 import ChadCn.AlertDialog as AlertDialog
+import ChadCn.Button as Button
+import ChadCn.Card as Card
 import ChadCn.Command as Command
 import ChadCn.Dialog as Dialog
 import ChadCn.DropdownMenu as DropdownMenu
+import ChadCn.Icon as Icon
 import ChadCn.Popup.Types as Popup
 import ChadCn.Select as Select
+import ChadCn.Theme as Theme
 import Html exposing (Html, button, div, input, text)
 import Html.Attributes exposing (id, style, type_)
 import Html.Events exposing (onClick)
@@ -17,6 +21,7 @@ type alias Model =
     , command : Command.Model
     , dialog : Dialog.Model
     , dropdown : DropdownMenu.Model
+    , mode : Theme.Mode
     , query : String
     , result : String
     , select : Select.Model
@@ -34,6 +39,7 @@ type Msg
     | DialogMessage Dialog.Msg
     | DropdownMessage DropdownMenu.Msg
     | DropdownSelected String
+    | ModeSelected Theme.Mode
     | OpenAlert
     | OpenDialog
     | SelectChanged String
@@ -56,6 +62,7 @@ init _ =
       , command = Command.init
       , dialog = Dialog.init "dialog-test"
       , dropdown = DropdownMenu.init "dropdown-test"
+      , mode = Theme.System
       , query = "group"
       , result = "ready"
       , select = Select.init "select-test" (Just "gamma")
@@ -114,6 +121,9 @@ update message model =
         DropdownSelected value ->
             ( { model | result = "dropdown:" ++ value }, Cmd.none )
 
+        ModeSelected mode ->
+            ( { model | mode = mode }, Cmd.none )
+
         OpenAlert ->
             ( { model | alertOpen = True }, AlertDialog.focusInitial alertConfig )
 
@@ -151,7 +161,7 @@ subscriptions model =
 
 view : Model -> Html Msg
 view model =
-    div []
+    div (Theme.attributes (theme model.mode))
         [ DropdownMenu.view model.dropdown dropdownConfig
         , Select.view model.select selectConfig
         , button
@@ -180,7 +190,50 @@ view model =
             text ""
         , Command.view model.command (commandConfig model.query)
         , div [ id "result" ] [ text model.result ]
+        , Card.title [] [ text "Appearance" ]
+        , Button.new [ Icon.render Icon.Check, text "Light" ]
+            |> Button.withAttributes [ id "light" ]
+            |> Button.withOnClick (ModeSelected Theme.Light)
+            |> Button.view
+        , Button.new [ text "Dark" ]
+            |> Button.withAttributes [ id "dark" ]
+            |> Button.withOnClick (ModeSelected Theme.Dark)
+            |> Button.withSize Button.Small
+            |> Button.view
+        , button [ id "system", onClick (ModeSelected Theme.System) ] [ text "System" ]
         ]
+
+
+{-| Exercise different menu surfaces and both halves of a custom palette.
+-}
+theme : Theme.Mode -> Theme.Config
+theme mode =
+    let
+        neutral =
+            Theme.neutral
+
+        custom =
+            Theme.default
+                |> Theme.withMode mode
+                |> Theme.withPalette
+                    { neutral
+                        | primary = Theme.Color "#123456" "#aabbcc"
+                        , popover = Theme.Color "#ffffff" "#112233"
+                    }
+                |> Theme.withRadius 0.5
+                |> Theme.withFont "monospace"
+                |> Theme.withHeadingFont "serif"
+                |> Theme.withMenuAccent Theme.Bold
+    in
+    case mode of
+        Theme.System ->
+            Theme.default
+
+        Theme.Light ->
+            Theme.withMenuColor Theme.Inverted custom
+
+        Theme.Dark ->
+            Theme.withMenuColor Theme.Default custom
 
 
 dropdownConfig : DropdownMenu.Config Msg

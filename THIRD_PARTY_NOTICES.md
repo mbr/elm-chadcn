@@ -7,6 +7,9 @@ are retained in addition to the project's MIT license.
 
 The component structures and styles are derived from
 [shadcn/ui](https://github.com/shadcn-ui/ui), including its Base Nova registry.
+The neutral palette, theme mappings and menu treatments follow the
+[shadcn/ui registry at `b37b8de`](https://github.com/shadcn-ui/ui/tree/b37b8de86abf8da35698ac8a0249118959330ed6/apps/v4/registry)
+and its [menu transformer](https://github.com/shadcn-ui/ui/blob/b37b8de86abf8da35698ac8a0249118959330ed6/packages/registry/src/transformers/transform-menu.ts).
 
 MIT License
 

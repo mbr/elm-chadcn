@@ -38,54 +38,97 @@ subscriptions where needed.
 
 ### Styling
 
-Components emit Tailwind CSS 4.3 utilities using semantic theme tokens.
-Tailwind must scan the package's `src/ChadCn` directory in addition to the
-consumer's sources. The exact path depends on whether the package source is
-installed under `ELM_HOME`, supplied by Nix, or vendored locally. Components
-also use the named data-attribute variants from `shadcn/tailwind.css`. For a
-checkout of this repository, the required imports and source are:
+Build one stylesheet for your application with Tailwind CSS 4.3. The package
+includes [src/chadcn.css](src/chadcn.css), a Tailwind input with the semantic
+token mappings and data variants. No `shadcn` npm package is required.
+
+Copy `src/chadcn.css` from the matching package version into your `css/`
+directory, or import it directly from your build environment. Elm installs it
+under `$ELM_HOME/0.19.1/packages/mbr/elm-chadcn/<version>/src/` (by default,
+`ELM_HOME` is `~/.elm`). Refresh the copy when upgrading.
+
+For `css/input.css`, we recommend scanning the compiled Elm application:
 
 ```css
-@import "tailwindcss";
-@import "shadcn/tailwind.css";
-@source "../elm-chadcn/src/ChadCn";
+@import "tailwindcss" source(none);
+@import "./chadcn.css";
+@source "../elm-stuff/app.js";
+@source "../public";
 ```
 
-The `shadcn/tailwind.css` import requires the `shadcn` npm package. Consumers
-that do not use that package may instead define equivalent `data-open`,
-`data-selected`, `data-disabled`, `data-active`, `data-horizontal`, and
-`data-vertical` custom variants.
+Build in this order and link `app.css` from your page:
 
-The repository follows the [shadcn theme convention](https://ui.shadcn.com/docs/theming)
-but does not provide concrete theme values. Use the
-[shadcn theme creator](https://ui.shadcn.com/create) to generate a palette and
-its light and dark token values. A consuming stylesheet must provide the
-following configuration:
+```sh
+elm make src/Main.elm --optimize --output=elm-stuff/elm.js
+esbuild elm-stuff/elm.js --outfile=elm-stuff/app.js
+tailwindcss -i css/input.css -o public/app.css --minify
+```
 
-- Register class-based dark mode with
-  `@custom-variant dark (&:is(.dark *));`.
-- Under `@theme inline`, map the semantic colors `background`, `foreground`,
-  `card`, `card-foreground`, `popover`, `popover-foreground`, `primary`,
-  `primary-foreground`, `secondary`, `secondary-foreground`, `muted`,
-  `muted-foreground`, `accent`, `accent-foreground`, `destructive`, `border`,
-  `input`, `ring`, `sidebar`, `sidebar-foreground`, `sidebar-accent`,
-  `sidebar-accent-foreground`, `sidebar-border`, and `sidebar-ring`. Each mapping
-  has the form `--color-primary: var(--primary);`.
-- Define those source color variables under both `:root` and `.dark`.
-- Define `--radius` and expose `--radius-sm` through `--radius-4xl` under
-  `@theme inline`, following the shadcn radius scale.
-- Define the `--font-heading` Tailwind theme token. Components otherwise inherit
-  the consumer's normal font configuration.
-- Define `--sidebar-width: 16rem` and `--sidebar-width-icon: 3rem` for
-  `ChadCn.Sidebar`, or override those Nova defaults with application-specific
-  widths.
-- Apply the conventional base styles `border-border outline-ring/50` to `*` and
-  `bg-background text-foreground` to `body`.
+The intermediate `esbuild` pass prints escaped quotes in selectors like
+`[&_svg:not([class*='size-'])]:size-4` in a form Tailwind can scan. Scan this
+file before minifying the JavaScript. Elm has already removed unreachable code,
+so unused components need not contribute utilities. Tailwind still sees all
+branches in the remaining code. Keep class names as complete string literals.
 
-The full conventional shadcn scaffold additionally defines `chart-1` through
-`chart-5`, plus `sidebar-primary` and `sidebar-primary-foreground`. Current
-ChadCn components do not consume those tokens, but defining them keeps a theme
-compatible with the wider shadcn ecosystem.
+Alternatively, skip `esbuild` and replace the `app.js` source with the Elm
+sources. Adjust the package path relative to `css/input.css`:
+
+```css
+@source "../src";
+@source "../vendor/elm-chadcn/src/ChadCn";
+```
+
+This scans every component, but lets Tailwind run independently of `elm make`.
+
+### Runtime themes
+
+Apply `Theme.attributes Theme.default` to a single root around your components.
+The default uses the neutral palette, follows the system color scheme and
+inherits the application's fonts. To customize it:
+
+```elm
+import ChadCn.Theme as Theme
+import Html exposing (div)
+
+
+view model =
+    let
+        base =
+            Theme.neutral
+
+        palette =
+            { base
+                | primary = Theme.Color "#123456" "#aabbcc"
+                , primaryForeground = Theme.Color "white" "#101010"
+            }
+
+        theme =
+            Theme.default
+                |> Theme.withMode model.mode
+                |> Theme.withPalette palette
+                |> Theme.withRadius 0.5
+                |> Theme.withFont "Inter, sans-serif"
+                |> Theme.withHeadingFont "Georgia, serif"
+                |> Theme.withMenuColor Theme.Inverted
+                |> Theme.withMenuAccent Theme.Bold
+    in
+    div (Theme.attributes theme) [ viewContent model ]
+```
+
+`Theme.Color` takes light and dark CSS colors, in that order. Use the semantic
+pairs from [shadcn/create](https://ui.shadcn.com/create) or your own values.
+The radius is in `rem`. The application supplies any web fonts. `Bold` maps the
+accent pair to the primary pair throughout the theme. Dropdowns and selects
+support `Default`, `Translucent`, `Inverted` and `InvertedTranslucent` surfaces.
+
+Changing `model.mode` between `Theme.Light`, `Theme.Dark` and `Theme.System`,
+or changing palette values at runtime, needs no rebuild or ports. The root
+uses CSS `light-dark()` and owns the inline `style` attribute. Avoid nesting it
+inside another theme or a separate `.dark` wrapper. Only the subtree is styled;
+set the page background separately if the root does not fill the viewport.
+
+Existing applications can keep their own [shadcn tokens](https://ui.shadcn.com/docs/theming),
+base styles and variants instead of adopting `Theme` and `chadcn.css`.
 
 ## Development
 
@@ -97,8 +140,9 @@ unit, and headless-browser checks with:
 ```
 
 The checks validate formatting and generated package documentation, run the Elm
-unit tests, compile the browser fixture, and compare its interactions with the
-checked-in Chromium baseline. Run formatting after the checks pass:
+unit tests, and compare browser interactions with the checked-in Chromium
+baseline. A separate page tests runtime themes against Tailwind CSS generated
+from the optimized Elm application. Run formatting after the checks pass:
 
 ```console
 ./format.sh

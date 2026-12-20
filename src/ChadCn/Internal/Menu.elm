@@ -4,6 +4,7 @@ module ChadCn.Internal.Menu exposing
     , IndexedEntry(..)
     , ItemWithIndex
     , Key(..)
+    , appearance
     , index
     , items
     , keydown
@@ -11,12 +12,20 @@ module ChadCn.Internal.Menu exposing
     , triggerKeydown
     )
 
-{-| Provides shared menu keyboard behavior.
+{-| Provides shared menu appearance and keyboard behavior.
 -}
 
 import Html exposing (Attribute, Html)
+import Html.Attributes exposing (class)
 import Html.Events
 import Json.Decode as Decode
+
+
+{-| Keep the translucent treatment unless a theme requests solid menus.
+-}
+appearance : Attribute msg
+appearance =
+    class "bg-popover text-popover-foreground ring-foreground/10 rounded-lg shadow-md ring-1 relative z-50 max-h-(--available-height) w-(--anchor-width) origin-(--transform-origin) overflow-x-hidden overflow-y-auto outline-none in-data-chadcn-inverted:scheme-dark not-in-data-chadcn-solid:bg-popover/70 not-in-data-chadcn-solid:before:pointer-events-none not-in-data-chadcn-solid:before:absolute not-in-data-chadcn-solid:before:inset-0 not-in-data-chadcn-solid:before:-z-1 not-in-data-chadcn-solid:before:rounded-[inherit] not-in-data-chadcn-solid:before:backdrop-blur-2xl not-in-data-chadcn-solid:before:backdrop-saturate-150 not-in-data-chadcn-solid:**:data-[slot$=-item]:focus:bg-foreground/10 not-in-data-chadcn-solid:**:data-[slot$=-item]:data-highlighted:bg-foreground/10 not-in-data-chadcn-solid:**:data-[slot$=-separator]:bg-foreground/5 not-in-data-chadcn-solid:**:data-[slot$=-trigger]:focus:bg-foreground/10 not-in-data-chadcn-solid:**:data-[slot$=-trigger]:aria-expanded:bg-foreground/10! not-in-data-chadcn-solid:**:data-[variant=destructive]:focus:bg-foreground/10! not-in-data-chadcn-solid:**:data-[variant=destructive]:text-accent-foreground! not-in-data-chadcn-solid:**:data-[variant=destructive]:**:text-accent-foreground!"
 
 
 {-| Controls traversal order through menu items.

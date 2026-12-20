@@ -368,6 +368,64 @@ def run_popup_tests(driver):
     wait_active(driver, 'select-test-trigger')
 
 
+def run_theme_tests(driver):
+    """Check real utilities from the optimized Elm bundle across live theme changes."""
+    def prefer(mode):
+        """Change the system preference without reloading the document."""
+        driver.request('POST', f'/session/{driver.session}/goog/cdp/execute', {
+            'cmd': 'Emulation.setEmulatedMedia',
+            'params': {'features': [{'name': 'prefers-color-scheme', 'value': mode}]},
+        })
+
+    driver.wait("return document.querySelector('[data-chadcn=system]') !== null;")
+    prefer('light')
+    driver.wait("""
+        const button = getComputedStyle(document.querySelector('#light'));
+        return button.borderRadius === '10px' && button.backgroundColor === 'oklch(0.205 0 0)'
+            && getComputedStyle(document.querySelector('#light svg')).width === '16px';
+    """)
+    driver.keys('#dropdown-test-trigger', ARROW_DOWN)
+    wait_active(driver, 'dropdown-test-item-0')
+    assert driver.execute("""
+        const menu = document.querySelector('[role=menu]');
+        return getComputedStyle(menu, '::before').backdropFilter.includes('blur(')
+            && getComputedStyle(document.querySelector('#dropdown-test-item-1')).opacity === '0.5';
+    """)
+    driver.keys(':focus', ESCAPE)
+    wait_absent(driver, '[role=menu]')
+
+    prefer('dark')
+    driver.wait("""
+        return getComputedStyle(document.querySelector('#light')).backgroundColor === 'oklch(0.922 0 0)'
+            && getComputedStyle(document.querySelector('#select-test-trigger')).backgroundColor !== 'rgba(0, 0, 0, 0)';
+    """)
+    driver.click('#light')
+    driver.wait("""
+        const small = getComputedStyle(document.querySelector('#dark'));
+        return small.backgroundColor === 'rgb(18, 52, 86)' && small.borderRadius === '6.4px'
+            && small.fontFamily === 'monospace'
+            && getComputedStyle(document.querySelector('[data-slot=card-title]')).fontFamily === 'serif'
+            && getComputedStyle(document.querySelector('#select-test-trigger')).backgroundColor === 'rgba(0, 0, 0, 0)';
+    """)
+    driver.keys('#dropdown-test-trigger', ARROW_DOWN)
+    wait_active(driver, 'dropdown-test-item-0')
+    assert driver.execute("""
+        const menu = document.querySelector('[role=menu]');
+        return getComputedStyle(menu).backgroundColor === 'rgb(17, 34, 51)'
+            && getComputedStyle(menu, '::before').backdropFilter === 'none'
+            && getComputedStyle(document.activeElement).backgroundColor === 'rgb(170, 187, 204)';
+    """)
+    driver.keys(':focus', ESCAPE)
+    wait_absent(driver, '[role=menu]')
+    prefer('light')
+    driver.click('#dark')
+    driver.wait("""
+        const button = getComputedStyle(document.querySelector('#light'));
+        return button.backgroundColor === 'rgb(170, 187, 204)' && button.borderRadius === '8px'
+            && getComputedStyle(document.querySelector('#select-test-trigger')).backgroundColor !== 'rgba(0, 0, 0, 0)';
+    """)
+
+
 def wait_command(driver, expected):
     """Check focus and the whole selected row, including possible footer overlap."""
     driver.wait(f"""
@@ -608,6 +666,8 @@ def main():
         driver.wait("return document.querySelector('#result')?.textContent === 'ready';")
         actual.update(run_modal_tests(driver))
         run_command_tests(driver)
+        driver.navigate(f"http://127.0.0.1:{server_port}/theme.html")
+        run_theme_tests(driver)
         baseline_path = ROOT / "baseline.json"
         if args.baseline:
             baseline_path.write_text(json.dumps(actual, indent=2, sort_keys=True) + "\n")

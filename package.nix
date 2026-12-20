@@ -2,9 +2,11 @@
   chromedriver,
   chromium,
   elmPackages,
+  esbuild,
   lib,
   python3,
   stdenvNoCC,
+  tailwindcss_4,
 }:
 
 stdenvNoCC.mkDerivation {
@@ -28,7 +30,9 @@ stdenvNoCC.mkDerivation {
     elmPackages.elm
     elmPackages.elm-format
     elmPackages.elm-test
+    esbuild
     python3
+    tailwindcss_4
   ];
 
   postConfigure = elmPackages.fetchElmDeps {

@@ -603,7 +603,8 @@ viewPopup state (Config configuration) actualSide =
                , attribute "data-open" ""
                , attribute "data-align" (Popup.alignName configuration.align)
                , attribute "data-side" (Popup.sideName actualSide)
-               , class "bg-popover text-popover-foreground ring-foreground/10 min-w-36 rounded-lg shadow-md ring-1 bg-popover/70 before:pointer-events-none before:absolute before:inset-0 before:-z-1 before:rounded-[inherit] before:backdrop-blur-2xl before:backdrop-saturate-150 **:data-[slot$=-item]:focus:bg-foreground/10 **:data-[slot$=-item]:data-highlighted:bg-foreground/10 **:data-[slot$=-separator]:bg-foreground/5 **:data-[slot$=-trigger]:focus:bg-foreground/10 **:data-[slot$=-trigger]:aria-expanded:bg-foreground/10! **:data-[variant=destructive]:focus:bg-foreground/10! **:data-[variant=destructive]:text-accent-foreground! **:data-[variant=destructive]:**:text-accent-foreground! relative isolate z-50 max-h-(--available-height) w-(--anchor-width) origin-(--transform-origin) overflow-x-hidden overflow-y-auto outline-none"
+               , Menu.appearance
+               , class "min-w-36 isolate"
                , Html.Events.on "scroll"
                     (Decode.succeed (configuration.translate RequestedViewportMeasurement))
                ]
